@@ -218,6 +218,7 @@ export function toBenchResults(list: ResultRow[], opts: { previous?: boolean } =
       refHigh: r.refHigh,
       previous: p ? { value: p.value, at: p.at.toISOString(), flag: p.flag } : null,
       comment: r.comment,
+      culture: r.culture ?? null,
       source: selected?.source ?? null,
       instrument: inst ? { id: inst.id, code: inst.code, name: inst.name } : null,
       attempts: n,

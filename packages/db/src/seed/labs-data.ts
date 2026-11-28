@@ -96,7 +96,7 @@ export const LABS: LabDef[] = [
       { username: 'accountant', nameAr: 'ليلى مراد', nameEn: 'Laila Murad', roles: ['accountant'] },
     ],
     payers: standardPayers(45),
-    instruments: ['sysmex_xn', 'mindray_bs430', 'cobas_pure', 'cobas_e411', 'ichroma3', 'medica_easystat'],
+    instruments: ['sysmex_xn', 'mindray_bs430', 'cobas_pure', 'cobas_e411', 'ichroma3', 'mindray_cl2600i', 'boule_m32', 'medica_easystat'],
     patients: 160,
   },
   {

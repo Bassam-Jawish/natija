@@ -3,42 +3,51 @@ import {
   AlertCircle,
   BadgeCheck,
   BarChart3,
-  BookOpen,
   ClipboardList,
   Coins,
   Cpu,
   FlaskConical,
   LayoutDashboard,
-  MessageSquare,
+  Microscope,
   Receipt,
-  ScrollText,
   Send,
   Settings,
   ShieldCheck,
-  Stethoscope,
   Syringe,
-  Tags,
   TestTubes,
-  UserCog,
   UserPlus,
   Users,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
+/** Area colours (see styles/index.css, [data-hue]). */
+export type Hue = 'indigo' | 'sky' | 'violet' | 'rose' | 'teal' | 'emerald' | 'amber' | 'slate';
+
 export type NavItem = { to: string; labelKey: string; icon: LucideIcon; perms: string[]; end?: boolean };
-export type NavGroup = { key: string; labelKey: string; items: NavItem[] };
+/**
+ * A sidebar entry. With one item it is a plain link; with several it opens and closes, so the
+ * sidebar stays short: seven entries, one area open at a time.
+ */
+export type NavGroup = { key: string; labelKey: string; icon: LucideIcon; hue: Hue; items: NavItem[] };
+
+/** Everything the settings hub links to: the sidebar shows "Settings" when the user may open any of it. */
+export const SETTINGS_PERMS = ['settings.manage', 'catalog.manage', 'pricing.manage', 'doctors.manage', 'users.manage', 'audit.read', 'reports.deliver'];
 
 /** Sidebar navigation. Items show only when the user holds one of `perms`. */
 export const NAV: NavGroup[] = [
   {
     key: 'overview',
-    labelKey: 'nav.groups.overview',
+    labelKey: 'nav.dashboard',
+    icon: LayoutDashboard,
+    hue: 'indigo',
     items: [{ to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, perms: ['analytics.read'] }],
   },
   {
     key: 'desk',
     labelKey: 'nav.groups.desk',
+    icon: UserPlus,
+    hue: 'sky',
     items: [
       { to: '/reception', labelKey: 'nav.reception', icon: UserPlus, perms: ['orders.create'] },
       { to: '/patients', labelKey: 'nav.patients', icon: Users, perms: ['patients.read'] },
@@ -48,10 +57,13 @@ export const NAV: NavGroup[] = [
   {
     key: 'lab',
     labelKey: 'nav.groups.lab',
+    icon: FlaskConical,
+    hue: 'violet',
     items: [
       { to: '/collection', labelKey: 'nav.collection', icon: Syringe, perms: ['samples.collect'] },
       { to: '/samples', labelKey: 'nav.samples', icon: TestTubes, perms: ['samples.receive'] },
       { to: '/worklists', labelKey: 'nav.worklists', icon: FlaskConical, perms: ['results.enter'] },
+      { to: '/microbiology', labelKey: 'nav.microbiology', icon: Microscope, perms: ['results.enter'] },
       { to: '/validation', labelKey: 'nav.validation', icon: ShieldCheck, perms: ['results.validate'] },
       { to: '/delivery', labelKey: 'nav.delivery', icon: Send, perms: ['reports.deliver'] },
     ],
@@ -59,6 +71,8 @@ export const NAV: NavGroup[] = [
   {
     key: 'analyzers',
     labelKey: 'nav.groups.analyzers',
+    icon: Cpu,
+    hue: 'teal',
     items: [
       { to: '/instruments', labelKey: 'nav.instruments', icon: Cpu, perms: ['instruments.read'] },
       { to: '/integration/review', labelKey: 'nav.review', icon: AlertCircle, perms: ['integration.review'] },
@@ -68,6 +82,8 @@ export const NAV: NavGroup[] = [
   {
     key: 'finance',
     labelKey: 'nav.groups.finance',
+    icon: Wallet,
+    hue: 'emerald',
     items: [
       { to: '/finance', labelKey: 'nav.cashier', icon: Wallet, perms: ['finance.cash', 'finance.payment'], end: true },
       { to: '/finance/invoices', labelKey: 'nav.invoices', icon: Receipt, perms: ['finance.read'] },
@@ -77,23 +93,30 @@ export const NAV: NavGroup[] = [
   },
   {
     key: 'insights',
-    labelKey: 'nav.groups.insights',
+    labelKey: 'nav.analytics',
+    icon: BarChart3,
+    hue: 'amber',
     items: [{ to: '/analytics', labelKey: 'nav.analytics', icon: BarChart3, perms: ['analytics.read'] }],
   },
   {
     key: 'settings',
     labelKey: 'nav.groups.settings',
-    items: [
-      { to: '/settings', labelKey: 'nav.labSettings', icon: Settings, perms: ['settings.manage'], end: true },
-      { to: '/settings/catalog', labelKey: 'nav.catalog', icon: BookOpen, perms: ['catalog.manage'] },
-      { to: '/settings/pricing', labelKey: 'nav.pricing', icon: Tags, perms: ['pricing.manage'] },
-      { to: '/settings/doctors', labelKey: 'nav.doctors', icon: Stethoscope, perms: ['doctors.manage'] },
-      { to: '/settings/staff', labelKey: 'nav.staff', icon: UserCog, perms: ['users.manage'] },
-      { to: '/messages', labelKey: 'nav.messages', icon: MessageSquare, perms: ['settings.manage', 'reports.deliver'] },
-      { to: '/audit', labelKey: 'nav.audit', icon: ScrollText, perms: ['audit.read'] },
-    ],
+    icon: Settings,
+    hue: 'slate',
+    items: [{ to: '/settings', labelKey: 'nav.groups.settings', icon: Settings, perms: SETTINGS_PERMS }],
   },
 ];
+
+/** Which group a path belongs to (settings pages, messages and the audit log open "Settings"). */
+export function groupOfPath(pathname: string): string | null {
+  if (pathname.startsWith('/settings') || pathname.startsWith('/messages') || pathname.startsWith('/audit')) return 'settings';
+  for (const g of NAV) {
+    for (const i of g.items) {
+      if (pathname === i.to || (!i.end && pathname.startsWith(`${i.to}/`))) return g.key;
+    }
+  }
+  return null;
+}
 
 /** Where each role lands after signing in: the first page it can open, in this order. */
 export const HOME_ORDER: Array<{ to: string; perms: string[] }> = [

@@ -6,12 +6,12 @@
   "nav": {
     "groups": {
       "overview": "Overview",
-      "desk": "Front desk",
+      "desk": "Reception",
       "lab": "Laboratory",
       "analyzers": "Analyzers",
       "finance": "Finance",
       "insights": "Insights",
-      "settings": "Administration"
+      "settings": "Settings"
     },
     "dashboard": "Dashboard",
     "reception": "Reception",
@@ -37,7 +37,10 @@
     "staff": "Staff & roles",
     "messages": "Messages",
     "audit": "Audit log",
-    "account": "My account"
+    "account": "My account",
+    "microbiology": "Microbiology",
+    "license": "License",
+    "ranges": "Normal ranges"
   },
   "actions": {
     "save": "Save",
@@ -219,7 +222,16 @@
     "internal": "Server error. The team has been notified; try again shortly.",
     "http_429": "Too many attempts. Wait a minute and try again.",
     "rate_limited": "Too many attempts. Wait a minute and try again.",
-    "FST_ERR_RATE_LIMIT_EXCEEDED": "Too many attempts. Wait a minute and try again."
+    "FST_ERR_RATE_LIMIT_EXCEEDED": "Too many attempts. Wait a minute and try again.",
+    "license_locked": "The lab license has ended. Enter a new key to keep working.",
+    "license_format": "This is not a complete Natija license key.",
+    "license_version": "This key is for a newer version of Natija.",
+    "license_payload": "This is not a complete Natija license key.",
+    "license_signature": "This key was not made by Natija, or it was changed.",
+    "license_other_lab": "This key is for another lab.",
+    "license_ended": "This key's period is already over.",
+    "not_culture": "This result is not a culture.",
+    "in_use": "Still in use: make it inactive instead."
   },
   "empty": {
     "title": "Nothing here yet",
@@ -354,5 +366,10 @@
     "resetData": "Reset demo data",
     "resetConfirm": "Every change made in this browser will be deleted and the demo data created again. Continue?",
     "loginHint": "Demo mode: any lab code, user name and password work."
+  },
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
   }
 }

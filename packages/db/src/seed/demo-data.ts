@@ -361,7 +361,7 @@ export function makePatient(rng: Rng, key: number, profile: Profile, city: strin
 /* ================================================================== values */
 
 export type AnalyteMeta = {
-  type: 'numeric' | 'text' | 'option' | 'calculated';
+  type: 'numeric' | 'text' | 'option' | 'calculated' | 'culture';
   decimals: number;
   options: string[] | null;
   low: number | null;
@@ -606,11 +606,12 @@ const OPTION_DEFAULTS: Record<string, Array<readonly [string, number]>> = {
   HIV: [['Negative', 1]],
 };
 
-const ORGANISMS: Array<readonly [{ org: string; sens: string }, number]> = [
-  [{ org: 'Escherichia coli', sens: 'Sensitive: nitrofurantoin, fosfomycin, ceftriaxone · Resistant: ampicillin, co-trimoxazole' }, 70],
-  [{ org: 'Klebsiella pneumoniae', sens: 'Sensitive: ceftriaxone, gentamicin, meropenem · Resistant: ampicillin' }, 15],
-  [{ org: 'Proteus mirabilis', sens: 'Sensitive: ampicillin, ceftriaxone, ciprofloxacin · Resistant: nitrofurantoin' }, 10],
-  [{ org: 'Enterococcus faecalis', sens: 'Sensitive: ampicillin, nitrofurantoin, vancomycin · Resistant: ceftriaxone' }, 5],
+/** Urinary isolates in the demo (organism codes from micro-data.ts) and how often each grows. */
+const ORGANISMS: Array<readonly [string, number]> = [
+  ['ECOLI', 70],
+  ['KPN', 15],
+  ['PMI', 10],
+  ['EFA', 5],
 ];
 
 const CBC_CODES = new Set(['WBC', 'RBC', 'HGB', 'HCT', 'MCV', 'MCH', 'MCHC', 'RDW', 'PLT', 'MPV', 'NEUT%', 'LYMPH%', 'MONO%', 'EOS%', 'BASO%', 'NEUT#', 'LYMPH#', 'MONO#', 'EOS#', 'BASO#']);
@@ -773,19 +774,10 @@ export function labPicture(
         if (p.profile === 'liver' && !p.traits.has(code)) p.traits.set(code, rng.chance(code === 'HBSAG' ? 0.45 : 0.2));
         value = p.traits.get(code) === true ? 'Positive' : 'Negative';
         break;
-      case 'UC_RESULT':
-        value = growth ? 'Growth' : 'No growth';
-        break;
-      case 'UC_ORG':
-      case 'UC_COUNT':
-      case 'UC_SENS': {
-        if (growth && !p.traits.has('organism')) {
-          const chosen = rng.weighted(ORGANISMS);
-          p.traits.set('organism', ORGANISMS.findIndex(([o]) => o === chosen));
-        }
-        const org = growth ? ORGANISMS[Number(p.traits.get('organism'))]![0] : null;
-        value =
-          code === 'UC_ORG' ? (org ? org.org : 'None isolated') : code === 'UC_COUNT' ? (org ? '> 10⁵ CFU/mL' : '< 10³ CFU/mL') : org ? org.sens : 'Not applicable';
+      case 'CULTURE': {
+        // "growth:ECOLI" or "no_growth": the history turns it into a full culture form (demoCulture).
+        if (growth && !p.traits.has('organism')) p.traits.set('organism', rng.weighted(ORGANISMS));
+        value = growth ? `growth:${String(p.traits.get('organism'))}` : 'no_growth';
         break;
       }
       default: {

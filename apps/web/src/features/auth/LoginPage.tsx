@@ -60,8 +60,12 @@ export default function LoginPage() {
   const selectedLab = labs.find((l) => l.lab.code === (activeLab ?? labs[0]?.lab.code));
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <div className="mx-auto flex min-h-dvh max-w-[1180px] flex-col gap-8 px-4 py-8 lg:flex-row lg:items-center lg:gap-14">
+    <div className="relative min-h-dvh overflow-hidden bg-paper">
+      {/* Soft colour in the background, drifting slowly (still for people who ask for reduced motion). */}
+      <span className="pointer-events-none absolute -top-40 -start-32 size-[520px] animate-float rounded-full bg-[radial-gradient(circle,var(--c-hue-indigo)_0%,transparent_62%)] opacity-30 blur-2xl" />
+      <span className="pointer-events-none absolute top-1/3 -end-40 size-[560px] animate-float rounded-full bg-[radial-gradient(circle,var(--c-hue-violet-2)_0%,transparent_62%)] opacity-20 blur-2xl [animation-delay:-4s]" />
+      <span className="pointer-events-none absolute -bottom-48 start-1/4 size-[520px] animate-float rounded-full bg-[radial-gradient(circle,var(--c-hue-sky)_0%,transparent_62%)] opacity-25 blur-2xl [animation-delay:-8s]" />
+      <div className="relative mx-auto flex min-h-dvh max-w-[1180px] animate-page-in flex-col gap-8 px-4 py-8 lg:flex-row lg:items-center lg:gap-14">
         <div className="flex flex-1 flex-col gap-6 lg:max-w-[420px]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">

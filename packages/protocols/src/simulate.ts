@@ -177,7 +177,9 @@ const BUILDERS: Record<InstrumentModel, (b: BuildInput) => string> = {
   sysmex_xn: sysmexResults,
   cobas_e411: e411Results,
   cobas_pure: cobasPureResults,
-  mindray_bs430: mindrayResults,
+  mindray_bs430: (b) => mindrayResults(b, 'mindray_bs430'),
+  mindray_cl2600i: (b) => mindrayResults(b, 'mindray_cl2600i'),
+  boule_m32: bouleResults,
   medica_easystat: medicaResults,
   ichroma3: ichromaResults,
 };
@@ -248,12 +250,16 @@ function cobasPureResults({ spec, values, at, tz, controlId }: BuildInput): stri
 
 /* ------------------------------------------------------------------ Mindray BS-430 (HL7 v2.3.1, likely) */
 
-function mindrayMsh(type: string[], controlId: string, ts: string, fromInstrument: boolean, resultType = '0'): string {
+/** Analyzer name in MSH-4 / QRF-1 / OBR-4 for each Mindray model. */
+const MINDRAY_NAME: Record<string, string> = { mindray_bs430: 'BS-430', mindray_cl2600i: 'CL-2600i' };
+
+function mindrayMsh(type: string[], controlId: string, ts: string, fromInstrument: boolean, resultType = '0', model: InstrumentModel = 'mindray_bs430'): string {
+  const name = MINDRAY_NAME[model] ?? 'BS-430';
   return hl7Segment('MSH', {
     3: fromInstrument ? 'Mindray' : 'Natija',
-    4: fromInstrument ? 'BS-430' : 'LIS',
+    4: fromInstrument ? name : 'LIS',
     5: fromInstrument ? '' : 'Mindray',
-    6: fromInstrument ? '' : 'BS-430',
+    6: fromInstrument ? '' : name,
     7: ts,
     9: type,
     10: controlId,
@@ -265,13 +271,13 @@ function mindrayMsh(type: string[], controlId: string, ts: string, fromInstrumen
   });
 }
 
-function mindrayResults({ spec, values, at, tz, controlId }: BuildInput): string {
+function mindrayResults({ spec, values, at, tz, controlId }: BuildInput, model: InstrumentModel): string {
   const ts = compactTimestamp(at, tz);
-  const menu = PROFILES.mindray_bs430.tests;
+  const menu = PROFILES[model].tests;
   const segments = [
-    mindrayMsh(['ORU', 'R01'], controlId, ts, true, spec.isQc ? '2' : '0'),
+    mindrayMsh(['ORU', 'R01'], controlId, ts, true, spec.isQc ? '2' : '0', model),
     hl7Segment('PID', { 1: 1, 3: spec.patientId ?? '', 7: compactDate(spec.birthDate), 8: sexCode(spec.sex) }),
-    hl7Segment('OBR', { 1: 1, 2: spec.sampleId, 3: '1', 4: ['Mindray', 'BS-430'], 5: 'N', 7: ts, 15: 'serum' }),
+    hl7Segment('OBR', { 1: 1, 2: spec.sampleId, 3: '1', 4: ['Mindray', MINDRAY_NAME[model] ?? 'BS-430'], 5: 'N', 7: ts, 15: 'serum' }),
     // Test number in OBX-3, test name in OBX-4 (Mindray convention per secondary sources).
     ...values.map((v, i) => {
       const t = menu.find((m) => m.code === v.code);
@@ -281,6 +287,23 @@ function mindrayResults({ spec, values, at, tz, controlId }: BuildInput): string
     }),
   ];
   return buildHl7(segments);
+}
+
+/* ------------------------------------------------------------------ Boule Medonic M32 (HL7, segments assumed) */
+
+/**
+ * Results-only HL7 v2.x ORU^R01 as a generic analyzer would send it: OBR-3 sample ID, OBX-3
+ * parameter code. Boule does not publish the M32's segment layout: this is a stand-in to be
+ * checked against captured traffic.
+ */
+function bouleResults({ spec, values, at, tz, controlId }: BuildInput): string {
+  const ts = compactTimestamp(at, tz);
+  return buildHl7([
+    hl7Segment('MSH', { 3: 'Medonic', 4: 'M32', 5: 'Natija', 6: 'LIS', 7: ts, 9: ['ORU', 'R01'], 10: controlId, 11: 'P', 12: '2.5', 18: 'UNICODE UTF-8' }),
+    hl7Segment('PID', { 1: 1, 3: spec.patientId ?? '', 7: compactDate(spec.birthDate), 8: sexCode(spec.sex) }),
+    hl7Segment('OBR', { 1: 1, 3: spec.sampleId, 4: ['CBC', 'Complete blood count'], 7: ts }),
+    ...values.map((v, i) => hl7Segment('OBX', { 1: i + 1, 2: 'NM', 3: [v.code, v.code], 5: v.value, 6: v.unit, 8: v.flag === 'N' ? '' : v.flag, 11: 'F', 14: ts })),
+  ]);
 }
 
 /* ------------------------------------------------------------------ Medica EasyStat (printout, layout assumed) */
@@ -330,10 +353,11 @@ export function simulateQuery(opts: QueryOptions): string {
         hl7Segment('RCP', { 1: 'I', 3: 'R' }),
       ]);
     case 'mindray_bs430':
+    case 'mindray_cl2600i':
       return buildHl7([
-        mindrayMsh(['QRY', 'Q02'], ctrl, ts, true),
+        mindrayMsh(['QRY', 'Q02'], ctrl, ts, true, '0', opts.model),
         hl7Segment('QRD', { 1: ts, 2: 'R', 3: 'D', 4: ctrl, 7: 'RD', 8: { repeat: ids }, 9: 'OTH', 12: 'T' }),
-        hl7Segment('QRF', { 1: 'BS-430', 6: 'RCT', 7: 'COR', 8: 'ALL' }),
+        hl7Segment('QRF', { 1: MINDRAY_NAME[opts.model] ?? 'BS-430', 6: 'RCT', 7: 'COR', 8: 'ALL' }),
       ]);
     default:
       throw new Error(`${PROFILES[opts.model].name} does not query the host (results only)`);
@@ -381,6 +405,7 @@ export function buildHostReply(opts: HostReplyOptions): string[] {
     case 'cobas_pure':
       return lawHostReply(opts, ts, ctrl);
     case 'mindray_bs430':
+    case 'mindray_cl2600i':
       return mindrayHostReply(opts, ts, ctrl);
     default:
       throw new Error(`${PROFILES[opts.model].name} does not query the host (results only)`);
@@ -468,7 +493,7 @@ function mindrayHostReply(opts: HostReplyOptions, ts: string, ctrl: string): str
   const qrf = q?.segments.find((s) => s.name === 'QRF');
   const echo = (seg: typeof qrd, name: string) => (seg ? seg.fields.join('|') : name);
   const qck = buildHl7([
-    mindrayMsh(['QCK', 'Q02'], ctrl, ts, false),
+    mindrayMsh(['QCK', 'Q02'], ctrl, ts, false, '0', opts.model),
     hl7Segment('MSA', { 1: 'AA', 2: q?.controlId ?? '', 3: 'Message accepted', 6: '0' }),
     hl7Segment('ERR', { 1: '0' }),
     hl7Segment('QAK', { 1: 'SR', 2: found ? 'OK' : 'NF' }),
@@ -492,12 +517,12 @@ function mindrayHostReply(opts: HostReplyOptions, ts: string, ctrl: string): str
   return [
     qck,
     buildHl7([
-      mindrayMsh(['DSR', 'Q03'], `${ctrl}-1`, ts, false),
+      mindrayMsh(['DSR', 'Q03'], `${ctrl}-1`, ts, false, '0', opts.model),
       hl7Segment('MSA', { 1: 'AA', 2: q?.controlId ?? '', 3: 'Message accepted', 6: '0' }),
       hl7Segment('ERR', { 1: '0' }),
       hl7Segment('QAK', { 1: 'SR', 2: 'OK' }),
       echo(qrd, `QRD|${ts}|R|D|${ctrl}|||RD|${order.sampleId}|OTH|||T|`),
-      echo(qrf, 'QRF|BS-430|||||RCT|COR|ALL||'),
+      echo(qrf, `QRF|${MINDRAY_NAME[opts.model] ?? 'BS-430'}|||||RCT|COR|ALL||`),
       ...lines,
       'DSC||',
     ]),
@@ -525,7 +550,7 @@ export function parseHostOrders(model: InstrumentModel, raw: string): HostOrder[
         return { sampleId, found: astmGet(r, 26, d) !== 'Y' && tests.length > 0, tests, priority: p === 'S' ? 'stat' : p === 'A' ? 'urgent' : 'routine' };
       });
   }
-  if (model === 'cobas_pure' || model === 'mindray_bs430') {
+  if (model === 'cobas_pure' || model === 'mindray_bs430' || model === 'mindray_cl2600i') {
     const msg = parseHl7(raw);
     const d = msg.delimiters;
     if (msg.type === 'OML') {
@@ -567,6 +592,8 @@ export function unmappedCodeFor(model: InstrumentModel, rnd: () => number = Math
     cobas_e411: ['9901', '9902'],
     cobas_pure: ['LIP', 'AMMO'],
     mindray_bs430: ['LIP', 'NH3'],
+    mindray_cl2600i: ['AMH', 'PCT'],
+    boule_m32: ['MID', 'GRA%'],
     medica_easystat: ['Lac', 'Glu'],
     ichroma3: ['NTPRO', 'CKMB'],
   };

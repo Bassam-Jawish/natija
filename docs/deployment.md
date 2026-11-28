@@ -4,6 +4,13 @@
 
 The demo is **not hosted**. Free hosting that fits this app is limited, and paid hosting needs a payment card issued outside Syria (Syrian cards don't work with foreign providers, and Stripe still lists Syria as restricted). Everything below is ready for when you choose a host.
 
+## Lab server — the recommended set-up
+
+Each lab runs Natija on one PC of its own and every device in the lab uses it through a browser
+on the local network (`http://192.168.1.100`). No hosting, no internet, the data stays in the
+lab, and the lab's subscription is a license key. See [lab server](lab-server.md) and
+[licensing](licensing.md). The options below are for demos and for a shared hosted service.
+
 ## Mock mode — no hosting needed
 
 The default build runs entirely in the browser on mock data (see [architecture](architecture.md#mock-mode)), so showing the demo needs no server at all:

@@ -18,12 +18,21 @@ export const config = {
   sessionHours: Number(process.env.SESSION_HOURS ?? 12),
   idleMinutes: Number(process.env.SESSION_IDLE_MINUTES ?? 120),
   storageDir: process.env.STORAGE_DIR ?? join(repoRoot, 'storage'),
-  webDist: join(repoRoot, 'apps', 'web', 'dist'),
+  /** The built web app the API serves (the lab server builds its own copy into dist-lab). */
+  webDist: process.env.WEB_DIST ?? join(repoRoot, 'apps', 'web', 'dist'),
   /** Demo mode shows the demo accounts on the sign-in page and labels simulated messages. */
   demoMode: process.env.DEMO_MODE !== 'false',
   /** Address patients use to open their report links. */
   publicUrl: (process.env.PUBLIC_URL ?? 'http://localhost:5173').replace(/\/$/, ''),
   trustProxy: process.env.TRUST_PROXY === 'true',
+  /**
+   * HTTPS in front of the app (a hosted server behind Caddy). A lab server on the local network
+   * runs on plain http://192.168.x.x, where browsers drop "Secure" cookies, so the cookie flag,
+   * HSTS and the CSP upgrade follow this, not NODE_ENV.
+   */
+  https: process.env.HTTPS ? process.env.HTTPS === 'true' : (process.env.PUBLIC_URL ?? '').startsWith('https://'),
+  /** Lab server mode: one lab on its own PC, reached over the local network (no internet needed). */
+  labServer: process.env.LAB_SERVER === 'true',
   logLevel: process.env.LOG_LEVEL ?? 'info',
   /** Sign-in attempts allowed per IP per minute (relaxed in tests). */
   loginRateLimit: Number(process.env.LOGIN_RATE_LIMIT ?? 10),

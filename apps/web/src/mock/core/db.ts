@@ -94,7 +94,8 @@ export type StoreState = {
   seededAt: number | null;
 };
 
-export const STATE_VERSION = 1;
+/** Bumped when the demo data changes shape (v2: licenses, microbiology): older saved data is recreated. */
+export const STATE_VERSION = 2;
 
 export const state: StoreState = { version: STATE_VERSION, data: {}, seq: {}, counters: {}, files: {}, seededAt: null };
 

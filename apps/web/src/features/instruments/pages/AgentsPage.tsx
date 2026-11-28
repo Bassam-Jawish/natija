@@ -26,6 +26,7 @@ import {
 } from '@/components/ui';
 import { ins, keys } from '../api';
 import { Callout, Code, HonestyBanner, useInsError } from '../components/common';
+import { copyToClipboard } from '@/lib/lan';
 
 /** Lab Agents: the on-site services that talk to the analyzers. */
 export default function AgentsPage() {
@@ -233,11 +234,10 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     <Button
       size="sm"
       onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
+        if (await copyToClipboard(text)) {
           setDone(true);
           setTimeout(() => setDone(false), 2000);
-        } catch {
+        } else {
           toast.error(t('agents.copyFailed'));
         }
       }}

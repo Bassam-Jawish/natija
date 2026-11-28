@@ -120,9 +120,66 @@ export type InstrumentModel =
   | 'sysmex_xn'
   | 'ichroma3'
   | 'mindray_bs430'
+  | 'mindray_cl2600i'
+  | 'boule_m32'
   | 'medica_easystat'
   | 'other';
 export type InstrumentProtocol = 'hl7' | 'astm' | 'medica_text' | 'ichroma_invented';
+
+/** Organism groups that share antibiotic breakpoints (CLSI/EUCAST tables are organised this way). */
+export type MicroGroup =
+  | 'enterobacterales'
+  | 'staphylococcus'
+  | 'streptococcus'
+  | 'enterococcus'
+  | 'pseudomonas'
+  | 'acinetobacter'
+  | 'haemophilus'
+  | 'fungi'
+  | 'other';
+export type Susceptibility = 'S' | 'I' | 'R';
+export type CultureOutcome = 'pending' | 'no_growth' | 'growth' | 'normal_flora' | 'contaminated';
+
+/**
+ * A culture & sensitivity result, kept on its result row (results.culture). Names, trade names and
+ * breakpoints are copied in when entered, so a printed report never changes when the lists do.
+ */
+export type CultureData = {
+  specimenId: string | null;
+  /** Specimen as printed, e.g. "Urine (mid-stream)". */
+  specimen: string | null;
+  outcome: CultureOutcome;
+  /** Incubation, e.g. "48 hours". */
+  incubation: string | null;
+  organisms: Array<{
+    /** Stable id within the culture (UI keys, amendments). */
+    key: string;
+    organismId: string | null;
+    name: string;
+    group: MicroGroup;
+    /** Colony count as printed, e.g. "> 10^5 CFU/mL". */
+    colonyCount: string | null;
+    note: string | null;
+    sensitivities: Array<{
+      antibioticId: string | null;
+      code: string;
+      name: string;
+      tradeNames: string | null;
+      /** Inhibition zone diameter in mm. */
+      zone: number | null;
+      /** MIC as printed, e.g. "<=0.25", when the lab uses MICs. */
+      mic: string | null;
+      resistantMax: number | null;
+      susceptibleMin: number | null;
+      result: Susceptibility | null;
+      /** True when the S/I/R was chosen by hand instead of read from the zone. */
+      manual: boolean;
+    }>;
+  }>;
+  remarks: string | null;
+  printRemarks: boolean;
+  printTradeNames: boolean;
+};
 
 /* ================================================================== platform */
 
@@ -148,9 +205,35 @@ export const labs = pgTable('labs', {
   timezone: text('timezone').notNull().default('Asia/Damascus'),
   settings: jsonb('settings').$type<LabSettings>().notNull().default(sql`'{}'::jsonb`),
   status: text('status').$type<'active' | 'suspended'>().notNull().default('active'),
+  /** Latest calendar day this server has seen for the lab (license check: catches a clock set back). */
+  licenseSeenOn: date('license_seen_on', { mode: 'string' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/**
+ * License keys the lab has entered (Settings, License). Only keys with a valid vendor signature
+ * for this lab's code are stored; the key text is kept so it can be checked again at any time.
+ */
+export const labLicenses = pgTable(
+  'lab_licenses',
+  {
+    id: id(),
+    labId: labId(),
+    licenseId: text('license_id').notNull(),
+    key: text('key').notNull(),
+    plan: text('plan').$type<'subscription' | 'perpetual'>().notNull(),
+    startsOn: date('starts_on', { mode: 'string' }).notNull(),
+    /** Null for a perpetual license. */
+    endsOn: date('ends_on', { mode: 'string' }),
+    issuedAt: ts('issued_at'),
+    labName: text('lab_name'),
+    note: text('note'),
+    activatedBy: uuid('activated_by'),
+    activatedAt: ts('activated_at').notNull().defaultNow(),
+  },
+  (t) => [unique('lab_licenses_lab_id_uq').on(t.labId, t.id), uniqueIndex('lab_licenses_license_uq').on(t.labId, t.licenseId)],
+);
 
 export const sessions = pgTable(
   'sessions',
@@ -367,7 +450,7 @@ export const analytes = pgTable(
     nameEn: text('name_en').notNull(),
     nameAr: text('name_ar').notNull(),
     unit: text('unit'),
-    resultType: text('result_type').$type<'numeric' | 'text' | 'option' | 'calculated'>().notNull().default('numeric'),
+    resultType: text('result_type').$type<'numeric' | 'text' | 'option' | 'calculated' | 'culture'>().notNull().default('numeric'),
     decimals: integer('decimals').notNull().default(1),
     options: text('options').array().notNull().default(emptyTextArray),
     /** For calculated analytes, e.g. "CHOL - HDL - TG / 5" using analyte codes. */
@@ -426,6 +509,83 @@ export const referenceRanges = pgTable(
     index('reference_ranges_analyte_idx').on(t.analyteId),
     foreignKey({ name: 'reference_ranges_analyte_fk', columns: [t.labId, t.analyteId], foreignColumns: [analytes.labId, analytes.id] }).onDelete('cascade'),
   ],
+);
+
+/* ================================================================== microbiology */
+
+/** Bacteria and fungi the bench can report ("growth of ..."). */
+export const microOrganisms = pgTable(
+  'micro_organisms',
+  {
+    id: id(),
+    labId: labId(),
+    code: varchar('code', { length: 30 }).notNull(),
+    /** Scientific name, e.g. "Escherichia coli". */
+    name: text('name').notNull(),
+    nameAr: text('name_ar'),
+    gram: text('gram').$type<'positive' | 'negative' | 'fungus' | 'other'>().notNull().default('negative'),
+    /** Which antibiotic breakpoints apply to it. */
+    breakpointGroup: text('breakpoint_group').$type<MicroGroup>().notNull().default('other'),
+    isActive: boolean('is_active').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [unique('micro_organisms_lab_id_uq').on(t.labId, t.id), uniqueIndex('micro_organisms_code_uq').on(t.labId, t.code)],
+);
+
+/**
+ * Antimicrobial agents (antibiotics) with their disk-diffusion breakpoints. The same drug may have
+ * one row per organism group when the limits differ (e.g. cefepime for Pseudomonas); a row for
+ * "all" applies to every group that has no row of its own.
+ */
+export const microAntibiotics = pgTable(
+  'micro_antibiotics',
+  {
+    id: id(),
+    labId: labId(),
+    /** Symbol printed on the disk, e.g. "AMC". */
+    code: varchar('code', { length: 20 }).notNull(),
+    /** Generic name, e.g. "Amoxicillin-clavulanate". */
+    name: text('name').notNull(),
+    nameAr: text('name_ar'),
+    drugClass: text('drug_class'),
+    /** Commercial names doctors prescribe by, e.g. "Augmentin, Amoclan". */
+    tradeNames: text('trade_names'),
+    /** Disk content, e.g. "20/10 ug". */
+    diskContent: text('disk_content'),
+    breakpointGroup: text('breakpoint_group').$type<MicroGroup | 'all'>().notNull().default('all'),
+    /** Zone diameter (mm) at or below which the isolate is resistant. */
+    resistantMax: doublePrecision('resistant_max'),
+    /** Zone diameter (mm) at or above which the isolate is susceptible. */
+    susceptibleMin: doublePrecision('susceptible_min'),
+    /** Reported for urinary isolates only (nitrofurantoin, fosfomycin...). */
+    urineOnly: boolean('urine_only').notNull().default(false),
+    /** Where the limits come from, e.g. "CLSI M100". */
+    standard: text('standard'),
+    isActive: boolean('is_active').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('micro_antibiotics_lab_id_uq').on(t.labId, t.id),
+    uniqueIndex('micro_antibiotics_code_uq').on(t.labId, t.code, t.breakpointGroup),
+  ],
+);
+
+/** Specimens a culture is taken from (urine, throat swab, pus...), printed on the report. */
+export const microSpecimens = pgTable(
+  'micro_specimens',
+  {
+    id: id(),
+    labId: labId(),
+    code: varchar('code', { length: 20 }).notNull(),
+    nameAr: text('name_ar').notNull(),
+    nameEn: text('name_en').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [unique('micro_specimens_lab_id_uq').on(t.labId, t.id), uniqueIndex('micro_specimens_code_uq').on(t.labId, t.code)],
 );
 
 export const packages = pgTable(
@@ -871,6 +1031,8 @@ export const results = pgTable(
     selectedAttemptId: uuid('selected_attempt_id'),
     instrumentId: uuid('instrument_id'),
     comment: text('comment'),
+    /** Culture & sensitivity details for analytes of type "culture" (value_text holds the summary). */
+    culture: jsonb('culture').$type<CultureData>(),
     enteredBy: uuid('entered_by'),
     enteredAt: ts('entered_at'),
     verifiedBy: uuid('verified_by'),
@@ -930,6 +1092,7 @@ export const resultVersions = pgTable(
     version: integer('version').notNull(),
     valueNum: doublePrecision('value_num'),
     valueText: text('value_text'),
+    culture: jsonb('culture').$type<CultureData>(),
     flag: text('flag'),
     status: text('status').notNull(),
     reason: text('reason'),
@@ -1370,3 +1533,7 @@ export type IntegrationMessage = typeof integrationMessages.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
 export type Report = typeof reports.$inferSelect;
+export type LabLicense = typeof labLicenses.$inferSelect;
+export type MicroOrganism = typeof microOrganisms.$inferSelect;
+export type MicroAntibiotic = typeof microAntibiotics.$inferSelect;
+export type MicroSpecimen = typeof microSpecimens.$inferSelect;

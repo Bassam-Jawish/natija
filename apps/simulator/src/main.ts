@@ -157,7 +157,7 @@ async function main(): Promise<void> {
   if (wantQuery && !values.qc) {
     const asked = specimens.map((s) => s.sampleId);
     say(`host query for ${asked.join(', ')}`);
-    const query = simulateQuery({ model, sampleIds: model === 'cobas_pure' || model === 'mindray_bs430' ? asked.slice(0, 1) : asked, timeZone });
+    const query = simulateQuery({ model, sampleIds: model === 'cobas_pure' || model === 'mindray_bs430' || model === 'mindray_cl2600i' ? asked.slice(0, 1) : asked, timeZone });
     const sent = await link.session.send(query);
     if (!sent.ok) say(`query not acknowledged: ${sent.error}`);
     const answered = new Map<string, string[]>();

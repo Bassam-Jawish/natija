@@ -1,0 +1,215 @@
+{
+  "license": {
+    "title": "License & subscription",
+    "description": "What this lab has paid for and until when. Keys come from Natija and work without internet.",
+    "state": {
+      "trial": "Free trial",
+      "active": "Active",
+      "expiring": "Ending soon",
+      "expired": "Ended",
+      "missing": "No license",
+      "clock_behind": "Clock problem"
+    },
+    "plan": {
+      "subscription": "Subscription",
+      "perpetual": "Perpetual (bought once)",
+      "trial": "Free trial"
+    },
+    "headline": {
+      "perpetual": "Perpetual license, with no end date",
+      "activeUntil": "Active until {{date}}",
+      "endsToday": "The subscription ends today",
+      "endsIn_one": "The subscription ends in {{n}} day",
+      "endsIn_other": "The subscription ends in {{n}} days",
+      "trial_one": "Free trial: {{n}} day left",
+      "trial_other": "Free trial: {{n}} days left",
+      "expired": "The subscription ended on {{date}}",
+      "missing": "The free trial is over",
+      "clockBehind": "This computer's date is wrong"
+    },
+    "ring": {
+      "daysLeft": "days left",
+      "forever": "no end",
+      "locked": "closed"
+    },
+    "fields": {
+      "id": "License number",
+      "lab": "Lab code",
+      "plan": "Plan",
+      "period": "Period",
+      "from": "From {{date}}, no end",
+      "trialUntil": "Trial until {{date}}",
+      "next": "Next key (starts later)"
+    },
+    "how": {
+      "title": "How the license works",
+      "offline": "Each key carries a digital signature that this server checks on its own. No internet is needed.",
+      "bound": "A key works only for the lab code it was made for.",
+      "renew": "Before the end date, ask us for a new key and enter it here. You can enter it early: it starts the day after the current one ends.",
+      "perpetual": "A perpetual license has no end date: the lab bought the system for good.",
+      "clock": "Keep the server's date and time correct. If the clock is set back, work pauses until it is fixed.",
+      "noInternet": "When the license ends, staff work pauses until a new key is entered. Nothing is deleted, and patients can still open their reports."
+    },
+    "form": {
+      "title": "Enter a new key",
+      "description": "Paste the key we sent you by WhatsApp or e-mail. You will see what it covers before you activate it.",
+      "placeholder": "NTJ1.…",
+      "checking": "Checking the key…",
+      "activate": "Activate key",
+      "demoYear": "Make a 1-year demo key",
+      "demoPerpetual": "Make a perpetual demo key",
+      "demoHint": "Demo only: these buttons make keys signed with a public demo key. A real lab server accepts only keys made by Natija.",
+      "staffOnly": "Only the lab owner or manager can enter license keys."
+    },
+    "check": {
+      "ok": "Valid key for this lab",
+      "format": "This is not a complete Natija key. Copy all of it, starting with NTJ1.",
+      "version": "This key is for a newer version of Natija. Update the server first.",
+      "signature": "This key was not made by Natija, or it was changed. Ask us for a new one.",
+      "otherLab": "This key is for another lab code.",
+      "ended": "This key's period is already over.",
+      "already": "This key is already active here."
+    },
+    "activated": "License activated",
+    "history": {
+      "title": "Keys entered",
+      "activated": "Activated",
+      "by": "By",
+      "vendor": "Installed with the system"
+    },
+    "chip": {
+      "perpetual": "Perpetual license",
+      "trial_one": "Trial · {{n}} day",
+      "trial_other": "Trial · {{n}} days",
+      "days_one": "{{n}} day left",
+      "days_other": "{{n}} days left",
+      "locked": "License ended"
+    },
+    "banner": {
+      "manager": "enter a new key to keep working",
+      "staff": "please tell the lab owner",
+      "action": "Enter key"
+    },
+    "lock": {
+      "managerHelp": "Work in Natija is paused until a new license key is entered. Your data is safe and nothing has been deleted. Paste the key we sent you below.",
+      "staffHelp": "Work in Natija is paused until the lab owner enters a new license key. Your data is safe. Please tell the lab owner or manager.",
+      "clockHelp": "The date on the Natija server is earlier than a date it has already seen. Set the computer's date and time correctly (Windows Settings, Time & language), then press Check again.",
+      "retry": "Check again",
+      "offline": "Checked offline"
+    }
+  },
+  "network": {
+    "title": "Connect the lab's devices",
+    "description": "Every PC, laptop, tablet or phone on the lab's network opens Natija at this address. No internet is needed.",
+    "wired": "Cable",
+    "wifi": "Wi-Fi",
+    "copy": "Copy",
+    "copied": "Address copied",
+    "qr": "Scan with a phone or tablet that is on the lab's Wi-Fi.",
+    "notListening": "This server only accepts this computer. Start it as the lab server so other devices can connect.",
+    "demo": "This is the demo: everything runs inside this browser. On the lab server, its network addresses appear here (for example http://192.168.1.100).",
+    "tips": {
+      "title": "For a reliable network",
+      "fixedIp": "Give the server a fixed address in the router (DHCP reservation), so the address never changes.",
+      "cable": "Connect the server and analyzers by cable; laptops and tablets can use Wi-Fi.",
+      "ups": "Put the server, router and switch on a UPS so a power cut does not stop the lab.",
+      "guest": "Use the lab's main Wi-Fi, not a guest network: guest networks block access to the server."
+    }
+  },
+  "hub": {
+    "title": "Settings",
+    "description": "Everything about how your lab works, in one place.",
+    "sections": {
+      "lab": "Lab",
+      "tests": "Tests & results",
+      "people": "People & prices",
+      "records": "Messages & records"
+    },
+    "tiles": {
+      "profile": {
+        "title": "Lab profile",
+        "description": "Name, logo, report header, workflow and payment methods"
+      },
+      "license": {
+        "title": "License",
+        "description": "Subscription status and new keys"
+      },
+      "network": {
+        "title": "Connect devices",
+        "description": "The address staff open on PCs, laptops and tablets"
+      },
+      "catalog": {
+        "title": "Tests & packages",
+        "description": "Tests, results, formulas and packages"
+      },
+      "ranges": {
+        "title": "Normal ranges",
+        "description": "Reference ranges by sex, age, specimen and analyzer"
+      },
+      "micro": {
+        "title": "Microbiology",
+        "description": "Antibiotics, bacteria and culture specimens"
+      },
+      "pricing": {
+        "title": "Prices & payers",
+        "description": "Unit prices, insurers and discounts"
+      },
+      "doctors": {
+        "title": "Doctors",
+        "description": "Referring doctors and clinics"
+      },
+      "staff": {
+        "title": "Staff & roles",
+        "description": "Users, roles and permissions"
+      },
+      "messages": {
+        "title": "Messages",
+        "description": "SMS and e-mail sent to patients"
+      },
+      "audit": {
+        "title": "Audit log",
+        "description": "Who changed what, and when"
+      },
+      "agents": {
+        "title": "Lab Agents",
+        "description": "The PCs that link analyzers to Natija"
+      }
+    }
+  },
+  "ranges": {
+    "title": "Normal ranges",
+    "description": "The reference range printed beside each result and used to flag it high or low. Pick a test on the side to see and edit its ranges.",
+    "search": "Search tests…",
+    "filter": {
+      "all": "All",
+      "missing": "Without ranges",
+      "numeric": "Numbers"
+    },
+    "count_one": "{{count}} range",
+    "count_other": "{{count}} ranges",
+    "none": "No range",
+    "pick": "Pick a test",
+    "pickHint": "Choose a test from the list to see its normal ranges.",
+    "edit": "Edit ranges",
+    "add": "Add a range",
+    "save": "Save ranges",
+    "cancel": "Cancel",
+    "saved": "Ranges saved",
+    "usedIn": "Used in",
+    "cols": {
+      "sex": "Sex",
+      "age": "Age",
+      "low": "Low",
+      "high": "High",
+      "critical": "Critical",
+      "text": "Printed range",
+      "unit": "Unit",
+      "specimen": "Specimen",
+      "analyzer": "Analyzer"
+    },
+    "anyAge": "Any age",
+    "any": "Any",
+    "emptyRanges": "This test has no normal range yet.",
+    "emptyRangesHint": "Without a range, results are printed without a normal range and are never flagged high or low."
+  }
+}

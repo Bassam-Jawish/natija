@@ -15,6 +15,7 @@ import { clearState, flushSave, hasPendingSave, loadState, onOtherTabSaved, save
 import { dispatch, type MockResponse } from './core/router';
 import { currentAuth, signOut } from './modules/auth';
 import { registerAll } from './modules';
+import { seedLicenses } from './modules/license';
 import { seedBase } from './seed/base';
 import { seedHistory } from './seed/history';
 
@@ -30,6 +31,7 @@ async function createDemoData(onProgress?: (message: string) => void): Promise<v
   onProgress?.('history');
   await seedHistory(onProgress);
   setClock(null);
+  await seedLicenses();
   state.seededAt = Date.now();
   await saveState(state, true);
 }

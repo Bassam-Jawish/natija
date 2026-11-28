@@ -16,6 +16,7 @@ import {
   type TestDef,
 } from './catalog-data';
 import { DOCTORS, type LabDef } from './labs-data';
+import { MICRO_ANTIBIOTICS, MICRO_ORGANISMS, MICRO_SPECIMENS } from './micro-data';
 import { hashPassword } from './password';
 
 export type LabSeed = {
@@ -35,6 +36,7 @@ export type LabSeed = {
   instruments: Map<InstrumentModel, string>;
   paymentMethods: Map<string, string>;
   expenseCategories: string[];
+  micro: { organisms: Map<string, string>; specimens: Map<string, string> };
 };
 
 export const INSTRUMENT_CODES: Record<InstrumentModel, string> = {
@@ -44,9 +46,16 @@ export const INSTRUMENT_CODES: Record<InstrumentModel, string> = {
   cobas_e411: 'E411',
   ichroma3: 'ICHROMA',
   medica_easystat: 'EASYSTAT',
+  mindray_cl2600i: 'CL2600',
+  boule_m32: 'M32',
 };
 
-export async function seedLab(db: DB, def: LabDef, password: string): Promise<LabSeed> {
+/**
+ * Create one lab with the starter catalog, roles, payment methods and microbiology lists.
+ * `demo: false` (a real lab server) leaves out the fictional doctors and the demo badge.
+ */
+export async function seedLab(db: DB, def: LabDef, password: string, opts: { demo?: boolean } = {}): Promise<LabSeed> {
+  const demo = opts.demo ?? true;
   const [lab] = await db
     .insert(s.labs)
     .values({
@@ -76,7 +85,7 @@ export async function seedLab(db: DB, def: LabDef, password: string): Promise<La
         deltaCheckDays: 365,
         showUsd: false,
         requireCollectionStep: true,
-        demo: true,
+        demo,
       },
     })
     .returning();
@@ -204,7 +213,9 @@ export async function seedLab(db: DB, def: LabDef, password: string): Promise<La
     .returning();
   const payers = new Map(payerRows.map((r) => [r.code, r]));
 
-  const doctorRows = await db
+  const doctorRows = !demo
+    ? []
+    : await db
     .insert(s.doctors)
     .values(
       DOCTORS.slice(0, def.code === 'yasmin' ? 12 : 9).map((d, i) => ({
@@ -285,6 +296,32 @@ export async function seedLab(db: DB, def: LabDef, password: string): Promise<La
     if (mappings.length) await db.insert(s.instrumentMappings).values(mappings);
   }
 
+  // Microbiology lists: bacteria, culture specimens, antibiotics with breakpoints.
+  const organismRows = await db
+    .insert(s.microOrganisms)
+    .values(MICRO_ORGANISMS.map((o, i) => ({ labId, code: o.code, name: o.name, gram: o.gram, breakpointGroup: o.group, sortOrder: i })))
+    .returning({ id: s.microOrganisms.id, code: s.microOrganisms.code });
+  const specimenRows = await db
+    .insert(s.microSpecimens)
+    .values(MICRO_SPECIMENS.map((x, i) => ({ labId, code: x.code, nameAr: x.ar, nameEn: x.en, sortOrder: i })))
+    .returning({ id: s.microSpecimens.id, code: s.microSpecimens.code });
+  await db.insert(s.microAntibiotics).values(
+    MICRO_ANTIBIOTICS.map((a, i) => ({
+      labId,
+      code: a.code,
+      name: a.name,
+      drugClass: a.cls,
+      tradeNames: a.trade ?? null,
+      diskContent: a.disk || null,
+      breakpointGroup: a.group ?? 'all',
+      resistantMax: a.r ?? null,
+      susceptibleMin: a.s ?? null,
+      urineOnly: !!a.urine,
+      standard: a.standard ?? null,
+      sortOrder: i,
+    })),
+  );
+
   // QC materials on the instruments each lab owns.
   const qc: Array<{ model: InstrumentModel; analyte: string; name: string; level: string; mean: number; sd: number; unit: string }> = [
     { model: 'sysmex_xn', analyte: 'HGB', name: 'XN Check', level: 'L1', mean: 6.1, sd: 0.15, unit: 'g/dL' },
@@ -330,5 +367,6 @@ export async function seedLab(db: DB, def: LabDef, password: string): Promise<La
     instruments,
     paymentMethods,
     expenseCategories: categoryRows.map((c) => c.id),
+    micro: { organisms: byCode(organismRows), specimens: byCode(specimenRows) },
   };
 }

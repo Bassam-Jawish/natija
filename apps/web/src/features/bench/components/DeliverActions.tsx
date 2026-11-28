@@ -8,15 +8,9 @@ import { openPrint } from '@/lib/print';
 import { Button, toast, Tooltip } from '@/components/ui';
 import { benchApi } from '../api';
 import { ltr, useBenchError } from './common';
+import { copyToClipboard } from '@/lib/lan';
 
-async function copy(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
+const copy = copyToClipboard;
 
 /**
  * Hand a released report over: print, WhatsApp (opens the desk's own WhatsApp with the message

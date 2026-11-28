@@ -24,6 +24,7 @@ export {
   FlagChip,
   Card,
   StatTile,
+  CountUp,
   PageHeader,
   InfoList,
   Spinner,

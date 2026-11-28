@@ -23,7 +23,7 @@ export type AnalyteDef = {
   en: string;
   ar: string;
   unit?: string;
-  type?: 'numeric' | 'text' | 'option' | 'calculated';
+  type?: 'numeric' | 'text' | 'option' | 'calculated' | 'culture';
   decimals?: number;
   options?: string[];
   formula?: string;
@@ -65,6 +65,8 @@ export const SAMPLE_TYPES = [
   { code: 'URINE', en: 'Urine', ar: 'بول' },
   { code: 'STOOL', en: 'Stool', ar: 'براز' },
   { code: 'ABG', en: 'Arterial blood', ar: 'دم شرياني' },
+  { code: 'SWAB', en: 'Swab', ar: 'مسحة' },
+  { code: 'SPUT', en: 'Sputum', ar: 'قشع' },
 ];
 
 export const CONTAINERS = [
@@ -75,6 +77,8 @@ export const CONTAINERS = [
   { code: 'HEPS', en: 'Heparinised syringe', ar: 'محقنة مهبرنة', cap: 'green', ml: 1 },
   { code: 'URC', en: 'Urine cup', ar: 'وعاء بول', cap: 'yellow', ml: 60 },
   { code: 'STC', en: 'Stool container', ar: 'وعاء براز', cap: 'brown', ml: 30 },
+  { code: 'SWB', en: 'Swab in transport medium', ar: 'مسحة مع وسط ناقل', cap: 'white', ml: 1 },
+  { code: 'STER', en: 'Sterile container', ar: 'وعاء عقيم', cap: 'red', ml: 30 },
 ];
 
 export const REJECTION_REASONS = [
@@ -226,10 +230,7 @@ export const ANALYTES: AnalyteDef[] = [
   { code: 'S_WBC', en: 'Pus cells', ar: 'الكريات البيض', unit: '/HPF', decimals: 0, ranges: [{ low: 0, high: 2 }] },
   { code: 'S_OCC', en: 'Occult blood', ar: 'الدم الخفي', type: 'option', options: negPos, ranges: [{ text: 'Negative' }] },
   // Microbiology
-  { code: 'UC_RESULT', en: 'Culture result', ar: 'نتيجة الزرع', type: 'option', options: ['No growth', 'Growth'], ranges: [{ text: 'No growth' }] },
-  { code: 'UC_ORG', en: 'Organism', ar: 'العامل الممرض', type: 'text' },
-  { code: 'UC_COUNT', en: 'Colony count', ar: 'تعداد المستعمرات', type: 'text' },
-  { code: 'UC_SENS', en: 'Sensitivity', ar: 'التحسس', type: 'text' },
+  { code: 'CULTURE', en: 'Culture & sensitivity', ar: 'الزرع والتحسس', type: 'culture', decimals: 0 },
   // Blood gas
   { code: 'PH', en: 'pH', ar: 'درجة الحموضة', unit: '', decimals: 3, ranges: [{ low: 7.35, high: 7.45, critLow: 7.2, critHigh: 7.6 }] },
   { code: 'PCO2', en: 'pCO₂', ar: 'الضغط الجزئي لثاني أكسيد الكربون', unit: 'mmHg', decimals: 1, ranges: [{ low: 35, high: 45, critLow: 20, critHigh: 70 }] },
@@ -287,7 +288,12 @@ export const TESTS: TestDef[] = [
   { code: 'URINE', en: 'Urinalysis', ar: 'تحليل بول كامل', dept: 'URN', sampleType: 'URINE', container: 'URC', units: 12, tat: 2, favorite: true,
     analytes: ['U_COLOR', 'U_APPEAR', 'U_SG', 'U_PH', 'U_PRO', 'U_GLU', 'U_KET', 'U_BLD', 'U_NIT', 'U_LEU', 'U_WBC', 'U_RBC', 'U_EPI', 'U_CRYS', 'U_BACT'] },
   { code: 'STOOL', en: 'Stool analysis', ar: 'تحليل براز', dept: 'URN', sampleType: 'STOOL', container: 'STC', units: 12, tat: 2, analytes: ['S_COLOR', 'S_CONS', 'S_OVA', 'S_WBC', 'S_OCC'] },
-  { code: 'UCULT', en: 'Urine culture & sensitivity', ar: 'زرع بول وتحسس', dept: 'MIC', sampleType: 'URINE', container: 'URC', units: 45, tat: 72, separateTube: true, analytes: ['UC_RESULT', 'UC_ORG', 'UC_COUNT', 'UC_SENS'] },
+  { code: 'UCULT', en: 'Urine culture & sensitivity', ar: 'زرع بول وتحسس', dept: 'MIC', sampleType: 'URINE', container: 'URC', units: 45, tat: 72, separateTube: true, analytes: ['CULTURE'], favorite: true },
+  { code: 'SCULT', en: 'Stool culture & sensitivity', ar: 'زرع براز وتحسس', dept: 'MIC', sampleType: 'STOOL', container: 'STC', units: 45, tat: 72, separateTube: true, analytes: ['CULTURE'] },
+  { code: 'TSCULT', en: 'Throat swab culture & sensitivity', ar: 'زرع مسحة بلعوم وتحسس', dept: 'MIC', sampleType: 'SWAB', container: 'SWB', units: 45, tat: 48, separateTube: true, analytes: ['CULTURE'] },
+  { code: 'WCULT', en: 'Wound / pus culture & sensitivity', ar: 'زرع جرح أو قيح وتحسس', dept: 'MIC', sampleType: 'SWAB', container: 'SWB', units: 50, tat: 72, separateTube: true, analytes: ['CULTURE'] },
+  { code: 'HVSCULT', en: 'Vaginal swab culture & sensitivity', ar: 'زرع مسحة مهبلية وتحسس', dept: 'MIC', sampleType: 'SWAB', container: 'SWB', units: 50, tat: 72, separateTube: true, analytes: ['CULTURE'] },
+  { code: 'SPCULT', en: 'Sputum culture & sensitivity', ar: 'زرع قشع وتحسس', dept: 'MIC', sampleType: 'SPUT', container: 'STER', units: 50, tat: 72, separateTube: true, analytes: ['CULTURE'] },
   { code: 'ABG', en: 'Arterial blood gas', ar: 'غازات الدم الشرياني', dept: 'BG', sampleType: 'ABG', container: 'HEPS', units: 40, tat: 1, analytes: ['PH', 'PCO2', 'PO2', 'HCO3'] },
 ];
 

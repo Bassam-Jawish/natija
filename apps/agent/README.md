@@ -35,7 +35,7 @@ pnpm simulate -- --instrument sysmex_xn --from-worklist --mode abnormal
 | `logTraffic` | Log every frame and control character (good for commissioning) |
 | `instruments[]` | One entry per analyzer, see below |
 
-Per analyzer: `code` (the instrument code in Natija), `model` (`sysmex_xn`, `cobas_e411`, `cobas_pure`, `mindray_bs430`, `medica_easystat`, `ichroma3`, or `other` with `protocol`), `transport`:
+Per analyzer: `code` (the instrument code in Natija), `model` (`sysmex_xn`, `cobas_e411`, `cobas_pure`, `mindray_bs430`, `mindray_cl2600i`, `boule_m32`, `medica_easystat`, `ichroma3`, or `other` with `protocol`), `transport`:
 
 - `tcp_server`: the agent listens on `host:port`; the analyzer (or a serial device server in TCP-client mode) connects. Use the PC's LAN address or `0.0.0.0` for real analyzers, and `allowFrom: ["192.168.10.21"]` to accept only the analyzer's IP.
 - `tcp_client`: the agent connects to the analyzer (`host`, `port`), e.g. a cobas pure in server mode, or a serial device server in TCP-server mode.

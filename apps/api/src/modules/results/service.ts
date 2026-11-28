@@ -92,7 +92,7 @@ export function normalizeManualValue(row: Pick<ResultRow, 'a' | 'r'>, value: str
   return text;
 }
 
-function assertEditable(row: ResultRow) {
+export function assertEditable(row: ResultRow) {
   if (row.o.status === 'cancelled' || row.item.status === 'cancelled') throw conflict('order_cancelled', 'The order or test is cancelled');
   if (row.s?.status === 'rejected') throw conflict('sample_rejected', 'The tube was rejected');
   if (!EDITABLE.has(row.r.status)) throw new AppError(409, 'result_locked', 'Validated results can only be changed by an amendment', { [row.r.id]: ['result_locked'] });

@@ -10,3 +10,4 @@ apps/agent/data/
 .vite/
 *.tsbuildinfo
 dist-offline/
+apps/web/dist-lab

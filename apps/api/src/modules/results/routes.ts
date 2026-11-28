@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
   benchAmendInput,
+  cultureDataSchema,
   benchCriticalCallInput,
   benchEnterResultInput,
   benchResultBatchInput,
@@ -11,6 +12,7 @@ import {
   validationQueueQuery,
 } from '@natija/contracts';
 import { parse } from '../../lib/http';
+import { saveCulture } from '../micro/service';
 import {
   amendResult,
   checkSignature,
@@ -43,6 +45,12 @@ export default async function resultRoutes(app: FastifyInstance) {
   app.put('/:id', { config: { perm: 'results.enter' } }, async (req) => {
     const { id } = parse(idParam, req.params);
     return enterResult(id, parse(benchEnterResultInput, req.body), scope(req));
+  });
+
+  /** Culture & sensitivity: the whole culture form for a "culture" result. */
+  app.put('/:id/culture', { config: { perm: 'results.enter' } }, async (req) => {
+    const { id } = parse(idParam, req.params);
+    return saveCulture(id, parse(cultureDataSchema, req.body), scope(req));
   });
 
   app.post('/batch', { config: { perm: 'results.enter' } }, async (req) => ({

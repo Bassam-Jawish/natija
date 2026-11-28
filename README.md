@@ -1,6 +1,6 @@
 # Natija · نتيجة
 
-A multi-tenant laboratory information system (LIMS) for medical laboratories, built for how Syrian labs work: Arabic first (right-to-left) with English, prices in units per payer group, insurers through third-party administrators, lab-to-lab referrals, WhatsApp delivery, and analyzers connected through an on-site Lab Agent.
+A laboratory information system (LIMS) for medical laboratories, built for how Syrian labs work: Arabic first (right-to-left) with English, prices in units per payer group, insurers through third-party administrators, lab-to-lab referrals, WhatsApp delivery, culture & sensitivity, and analyzers connected through an on-site Lab Agent. Each lab runs it on its **own PC as a lab server** (no internet, no hosting); every device in the lab opens it in a browser, e.g. `http://192.168.1.100`. The subscription is enforced with **offline license keys**.
 
 > **Demo status.** The web app runs on its own with **mock data**: no server, no database and no internet are needed, and any lab code, user name and password signs in. The three demo labs, their patients, doctors, insurers and results are fictional. Analyzer connections are **simulated (level L0)**: no instrument has been tested against a real device yet. SMS and email go to a simulated outbox. No regulatory compliance is claimed. The real backend (API + PostgreSQL) is still in the repository and can be switched back on.
 
@@ -10,11 +10,13 @@ A multi-tenant laboratory information system (LIMS) for medical laboratories, bu
 | --- | --- |
 | Front desk | Patient registry with Arabic name parts, age or birth date, duplicate detection and merge; one-screen reception (tests, packages, payer pricing, doctor, priority); tube grouping and barcode labels; invoices split between patient and insurer; partial payments; receipts with the patient's access code |
 | Laboratory | Collection queue, barcode-scan reception, rejection with recollection, storage; department worklists with keyboard result entry; flags by sex and age, critical values, delta checks, calculated tests (eGFR, LDL…); technical verification; medical validation with e-signature and segregation of duties; amendments as new report versions |
+| Microbiology | Culture & sensitivity form: specimen, growth of (up to four organisms), colony count, antimicrobial agents with zone diameters read as S / I / R against the lab's breakpoints (or chosen by hand), trade names, remarks; a microbiology bench; lists of antibiotics (CLSI-based starter breakpoints per organism group, trade names), bacteria and culture specimens; the culture prints on the report |
 | Reports | Bilingual A4 reports printed by the browser (correct Arabic), QR code that proves a printed report is genuine, patient portal with access code, WhatsApp one-click delivery |
-| Analyzers | ASTM E1381/E1394, HL7 v2 (MLLP) and vendor-text parsers; Lab Agent (journal before ACK, offline queue, host-query cache); simulators for Roche cobas pure and e 411, Sysmex XN, Mindray BS-430, Medica EasyStat and (invented format) Boditech ichroma III; review queue; QC with Westgard rules |
+| Analyzers | ASTM E1381/E1394, HL7 v2 (MLLP) and vendor-text parsers; Lab Agent (journal before ACK, offline queue, host-query cache); profiles and simulators for Roche cobas pure and e 411, Sysmex XN-L, Mindray BS-430 and CL-2600i, Boule Medonic M32, Medica Easy series and (invented format) Boditech ichroma III; review queue; QC with Westgard rules; [connect, test and go-live guide](docs/analyzers.md) |
 | Back office | Cash sessions with counted-cash difference, refunds, discount and free-test approvals, expenses, insurer and client-lab statements |
 | Insights | Live dashboard (work-in-progress pipeline, turnaround, criticals), reports with Excel export |
-| Administration | Test catalog with reference ranges, payer groups and prices, doctors, staff and roles (36 permissions), lab branding and settings, hash-chained audit log |
+| Administration | Settings hub; test catalog; **normal ranges** page (by sex, age, specimen and analyzer); payer groups and prices; doctors; staff and roles (36 permissions); lab branding and settings; hash-chained audit log |
+| Lab server & license | One command runs Natija on the lab's PC for the whole lab network, with first-time setup, auto-start, firewall and nightly backups ([lab server](docs/lab-server.md)); offline Ed25519 license keys: trial, subscription or perpetual, warning before the end, lock screen until a new key ([licensing](docs/licensing.md)) |
 | Platform | Many labs on one database, isolated by PostgreSQL row-level security on every lab-owned table |
 
 ## Quick start (Windows, macOS, Linux)
@@ -57,6 +59,9 @@ Scenario walkthroughs: [docs/demo-guide.md](docs/demo-guide.md). How mock mode w
 | `pnpm typecheck` | TypeScript across the workspace |
 | `pnpm start` | Production-style local run: built web app served by the API on port 4310 |
 | `pnpm agent` / `pnpm simulate` | Lab Agent and analyzer simulator (see [apps/agent/README.md](apps/agent/README.md)) |
+| `pnpm lab-server` | Run Natija as the lab's server on this PC: first-time setup, the lab network, nightly backups ([lab server](docs/lab-server.md)) |
+| `node scripts/backup.mjs` | Back up now (`--to D:\Backup`), or `--restore FILE` |
+| `pnpm license:keygen` / `license:issue` / `license:inspect` | Vendor only: make the signing key, issue a lab's key, check a key ([licensing](docs/licensing.md)) |
 
 ## Layout
 
@@ -75,6 +80,6 @@ docs             Architecture, security, deployment, analyzers, modules, demo gu
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Deployment & hosting](docs/deployment.md)
+- [Lab server](docs/lab-server.md) · [Licensing](docs/licensing.md) · [Questions and answers](docs/faq/README.md) · [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Deployment & hosting](docs/deployment.md)
 - [Analyzer integration](docs/analyzers.md) · [Demo guide](docs/demo-guide.md)
 - Modules: [front desk](docs/modules/frontdesk.md) · [laboratory](docs/modules/bench.md) · [administration & finance](docs/modules/admin.md)
