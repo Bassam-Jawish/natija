@@ -5,12 +5,13 @@ import type { BenchResult } from '@natija/contracts';
 import { useBi } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Badge, Checkbox, FlagChip, StatusChip, Tooltip } from '@/components/ui';
+import { CultureCell } from '@/features/micro/CultureCell';
 import { PreviousValue, ResultValue, SourceIcon } from './common';
 
 const EDITABLE = new Set(['pending', 'resulted', 'verified']);
 
 export function isEditable(r: BenchResult) {
-  return EDITABLE.has(r.status) && r.analyte.resultType !== 'calculated';
+  return EDITABLE.has(r.status) && r.analyte.resultType !== 'calculated' && r.analyte.resultType !== 'culture';
 }
 
 /** Move focus between result fields (Enter / ↓ forward, Shift+Enter / ↑ back). */
@@ -159,7 +160,9 @@ export function ResultTable({ results, mode, drafts = {}, fieldErrors = {}, onDr
                   </td>
                   <td className="px-2.5 py-1">
                     <div className="flex items-center gap-1.5">
-                      {editable ? (
+                      {r.analyte.resultType === 'culture' ? (
+                        <CultureCell result={r} editable={mode === 'entry' && EDITABLE.has(r.status)} />
+                      ) : editable ? (
                         <div className="w-[150px] shrink-0">
                           <ResultInput result={r} value={value} onChange={(v) => onDraft!(r, v)} error={fieldErrors[r.id]} />
                         </div>

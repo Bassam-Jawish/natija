@@ -59,7 +59,7 @@ export type AdminNamed = { id: string; code: string; nameAr: string; nameEn: str
 /* ================================================================== catalog */
 
 export const CATALOG_CAP_COLORS = ['lavender', 'gold', 'lightblue', 'grey', 'green', 'red', 'black', 'yellow', 'brown', 'white'] as const;
-export const CATALOG_ANALYTE_TYPES = ['numeric', 'text', 'option', 'calculated'] as const;
+export const CATALOG_ANALYTE_TYPES = ['numeric', 'text', 'option', 'calculated', 'culture'] as const;
 export const CATALOG_PRICE_MODES = ['sum', 'units', 'fixed'] as const;
 
 export const CatalogDepartmentInput = z.object({ code: code(20), nameAr: name, nameEn: name, sortOrder });

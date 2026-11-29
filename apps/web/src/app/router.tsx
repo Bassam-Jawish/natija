@@ -3,6 +3,7 @@ import { createBrowserRouter, createHashRouter, Outlet } from 'react-router';
 import { HASH_ROUTER } from '@/lib/mode';
 import { AppShell, RequireAuth, RequirePerm } from '@/components/layout/AppShell';
 import { HomeRedirect, NotFoundPage, RouteError } from '@/features/system/SystemPages';
+import { SETTINGS_PERMS } from './nav';
 
 type PageModule = { default: ComponentType };
 
@@ -66,6 +67,7 @@ export const router = (HASH_ROUTER ? createHashRouter : createBrowserRouter)([
       { path: 'worklists', lazy: page(() => import('@/features/bench/pages/WorklistPage'), ['results.enter']) },
       { path: 'validation', lazy: page(() => import('@/features/bench/pages/ValidationPage'), ['results.validate']) },
       { path: 'delivery', lazy: page(() => import('@/features/bench/pages/DeliveryPage'), ['reports.deliver']) },
+      { path: 'microbiology', lazy: page(() => import('@/features/micro/MicrobiologyPage'), ['results.enter']) },
       // Analyzers
       { path: 'instruments', lazy: page(() => import('@/features/instruments/pages/InstrumentsPage'), ['instruments.read']) },
       { path: 'instruments/agents', lazy: page(() => import('@/features/instruments/pages/AgentsPage'), ['instruments.manage']) },
@@ -81,7 +83,12 @@ export const router = (HASH_ROUTER ? createHashRouter : createBrowserRouter)([
       { path: 'dashboard', lazy: page(() => import('@/features/admin/pages/DashboardPage'), ['analytics.read']) },
       { path: 'analytics', lazy: page(() => import('@/features/admin/pages/AnalyticsPage'), ['analytics.read']) },
       // Settings
-      { path: 'settings', lazy: page(() => import('@/features/admin/pages/SettingsPage'), ['settings.manage']) },
+      { path: 'settings', lazy: page(() => import('@/features/system/SettingsHubPage'), SETTINGS_PERMS) },
+      { path: 'settings/lab', lazy: page(() => import('@/features/admin/pages/SettingsPage'), ['settings.manage']) },
+      { path: 'settings/license', lazy: page(() => import('@/features/license/LicensePage')) },
+      { path: 'settings/network', lazy: page(() => import('@/features/system/NetworkPage'), ['settings.manage']) },
+      { path: 'settings/ranges', lazy: page(() => import('@/features/admin/pages/NormalRangesPage'), ['catalog.manage']) },
+      { path: 'settings/microbiology', lazy: page(() => import('@/features/micro/MicroListsPage'), ['catalog.manage']) },
       { path: 'settings/catalog', lazy: page(() => import('@/features/admin/pages/CatalogPage'), ['catalog.manage']) },
       { path: 'settings/pricing', lazy: page(() => import('@/features/admin/pages/PricingPage'), ['pricing.manage']) },
       { path: 'settings/doctors', lazy: page(() => import('@/features/admin/pages/DoctorsPage'), ['doctors.manage']) },

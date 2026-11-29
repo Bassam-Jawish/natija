@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router';
 import { Direction } from 'radix-ui';
 import { Toaster } from 'sonner';
-import { ApiError } from '@/lib/api';
+import { ApiError, setLicenseLockedHandler } from '@/lib/api';
 import { AuthProvider } from '@/lib/auth';
 import { useLang } from '@/lib/i18n';
 import { TooltipProvider } from '@/components/ui';
@@ -17,6 +17,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Any 402 (license ended) refreshes the license status, which closes the workspace at once.
+setLicenseLockedHandler(() => void queryClient.invalidateQueries({ queryKey: ['license'] }));
 
 export function App() {
   const lang = useLang();

@@ -25,6 +25,7 @@ const INVALIDATE: Record<string, string[][]> = {
   'doctors.changed': [['admin', 'doctors'], ['frontdesk']],
   'staff.changed': [['admin', 'staff']],
   'settings.changed': [['admin', 'settings'], ['frontdesk'], ['me']],
+  'micro.changed': [['micro']],
 };
 
 type Listener = (type: string, data: unknown) => void;

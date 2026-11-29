@@ -34,10 +34,10 @@ export function Dialog({
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
-        <RDialog.Overlay className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] data-[state=open]:animate-in" />
+        <RDialog.Overlay className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
         <RDialog.Content
           className={cn(
-            'fixed top-[8vh] left-1/2 z-50 flex max-h-[84vh] w-[calc(100vw-2rem)] -translate-x-1/2 flex-col rounded-xl border border-line bg-surface shadow-pop',
+            'fixed top-[8vh] left-1/2 z-50 flex max-h-[84vh] w-[calc(100vw-2rem)] -translate-x-1/2 flex-col rounded-2xl border border-line bg-surface shadow-pop data-[state=open]:animate-pop-in',
             SIZES[size],
             className,
           )}
@@ -85,8 +85,8 @@ export function Drawer({
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
-        <RDialog.Overlay className="fixed inset-0 z-40 bg-black/30" />
-        <RDialog.Content className={cn('fixed inset-y-0 end-0 z-50 flex max-w-[100vw] flex-col border-s border-line bg-surface shadow-pop', w)}>
+        <RDialog.Overlay className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px] data-[state=open]:animate-fade-in" />
+        <RDialog.Content className={cn('fixed inset-y-0 end-0 z-50 flex max-w-[100vw] animate-slide-from-end flex-col border-s border-line bg-surface shadow-pop rtl:animate-slide-from-start', w)}>
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div className="min-w-0">
               <RDialog.Title className="text-base font-semibold text-ink">{title}</RDialog.Title>
@@ -269,10 +269,23 @@ export function ESignDialog({
 
 export const Popover = RPopover.Root;
 export const PopoverTrigger = RPopover.Trigger;
-export function PopoverContent({ children, className, align = 'end' }: { children: ReactNode; className?: string; align?: 'start' | 'center' | 'end' }) {
+export function PopoverContent({
+  children,
+  className,
+  align = 'end',
+  side,
+}: {
+  children: ReactNode;
+  className?: string;
+  align?: 'start' | 'center' | 'end';
+  /** "inline-end": beside the trigger, towards the end of the reading direction (sidebar menus). */
+  side?: 'top' | 'bottom' | 'inline-end';
+}) {
+  const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  const physical = side === 'inline-end' ? (rtl ? 'left' : 'right') : side;
   return (
     <RPopover.Portal>
-      <RPopover.Content align={align} sideOffset={6} className={cn('z-50 rounded-xl border border-line bg-raised shadow-pop', className)}>
+      <RPopover.Content align={align} side={physical} sideOffset={6} className={cn('z-50 animate-pop-in rounded-xl border border-line bg-raised shadow-pop', className)}>
         {children}
       </RPopover.Content>
     </RPopover.Portal>
@@ -299,7 +312,7 @@ export const MenuTrigger = RMenu.Trigger;
 export function MenuContent({ children, align = 'end', className }: { children: ReactNode; align?: 'start' | 'end'; className?: string }) {
   return (
     <RMenu.Portal>
-      <RMenu.Content align={align} sideOffset={6} className={cn('z-50 min-w-48 rounded-xl border border-line bg-raised p-1 shadow-pop', className)}>
+      <RMenu.Content align={align} sideOffset={6} className={cn('z-50 min-w-48 animate-pop-in rounded-xl border border-line bg-raised p-1 shadow-pop', className)}>
         {children}
       </RMenu.Content>
     </RMenu.Portal>

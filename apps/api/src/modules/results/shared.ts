@@ -180,7 +180,7 @@ const resultRowSelect = {
 
 export type ResultRow = {
   r: typeof results.$inferSelect;
-  a: { id: string; code: string; nameAr: string; nameEn: string; unit: string | null; resultType: 'numeric' | 'text' | 'option' | 'calculated'; decimals: number; options: string[]; formula: string | null; sortOrder: number };
+  a: { id: string; code: string; nameAr: string; nameEn: string; unit: string | null; resultType: 'numeric' | 'text' | 'option' | 'calculated' | 'culture'; decimals: number; options: string[]; formula: string | null; sortOrder: number };
   t: { id: string; code: string; nameAr: string; nameEn: string; reportNameAr: string | null; reportNameEn: string | null; departmentId: string; sortOrder: number; method: string | null };
   item: { id: string; status: string; sampleId: string | null };
   o: OrderColsRow & { patientId: string; doctorId: string | null; referralClinic: string | null };
@@ -323,6 +323,7 @@ export async function toBenchResults(rows: ResultRow[], opts: { previous?: boole
       refHigh: r.refHigh,
       previous: p ? { value: p.value, at: p.at.toISOString(), flag: p.flag } : null,
       comment: r.comment,
+      culture: r.culture ?? null,
       source: r.selectedAttemptId ? (sources.get(r.selectedAttemptId) ?? null) : null,
       instrument: r.instrumentId ? (instrumentMap.get(r.instrumentId) ?? null) : null,
       attempts: n,

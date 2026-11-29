@@ -491,5 +491,19 @@
     "age_out_of_range": "This age isn't valid.",
     "session_already_open": "You already have an open cash session.",
     "amount_or_percent": "Enter either an amount or a percentage."
+  },
+  "chooser": {
+    "title": "Choose tests",
+    "hint": "Tap a card to add a test, tap it again to remove it. Type a code or a name to search.",
+    "open": "Choose tests",
+    "addMore": "Add or remove tests",
+    "openHint": "Big cards by section, or search by code or name",
+    "results_one": "{{n}} result",
+    "results_other": "{{n}} results",
+    "picked": "Chosen so far",
+    "enterHint": "adds the first result",
+    "escHint": "clears the search, then closes",
+    "done": "Done",
+    "package": "Package"
   }
 }

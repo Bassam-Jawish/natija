@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Tabs as RTabs } from 'radix-ui';
 import { AlertTriangle, ArrowLeft, Inbox, Loader2, RotateCcw, type LucideIcon } from 'lucide-react';
@@ -111,7 +111,7 @@ export function Card({
   padded?: boolean;
 }) {
   return (
-    <section className={cn('min-w-0 rounded-[var(--radius-card)] border border-line bg-surface', className)}>
+    <section className={cn('min-w-0 rounded-[var(--radius-card)] border border-line bg-surface shadow-card', className)}>
       {title || actions ? (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0">
@@ -124,6 +124,36 @@ export function Card({
       <div className={cn(padded ? 'p-4' : null, bodyClassName)}>{children}</div>
     </section>
   );
+}
+
+/** Tile colour for a tone: each KPI gets its own gradient (see [data-hue] in index.css). */
+const TONE_HUE: Record<Tone, string> = { neutral: 'slate', muted: 'slate', info: 'sky', violet: 'violet', ok: 'emerald', warn: 'amber', crit: 'rose', accent: 'indigo' };
+
+/** Counts up to a number when it first shows or changes; instant for people who ask for reduced motion. */
+export function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !Number.isFinite(value)) {
+      setShown(value);
+      from.current = value;
+      return;
+    }
+    const start = performance.now();
+    const begin = from.current;
+    let raf = 0;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / 700);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setShown(begin + (value - begin) * eased);
+      if (p < 1) raf = requestAnimationFrame(step);
+      else from.current = value;
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{format(shown)}</>;
 }
 
 export function StatTile({
@@ -141,18 +171,27 @@ export function StatTile({
   tone?: Tone;
   to?: string;
 }) {
+  const hue = TONE_HUE[tone ?? 'accent'];
   const body = (
-    <div className={cn('flex h-full min-w-0 flex-col gap-1 rounded-[var(--radius-card)] border border-line bg-surface p-4', to && 'transition-colors hover:border-line-strong')}>
-      <div className="flex items-center justify-between gap-2">
+    <div
+      data-hue={hue}
+      className={cn(
+        'group relative flex h-full min-w-0 flex-col gap-1 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-card',
+        to && 'nt-lift',
+      )}
+    >
+      <span className="nt-hue-bar pointer-events-none absolute inset-x-0 top-0 h-[3px] opacity-90" />
+      <span className="nt-hue pointer-events-none absolute -end-10 -top-10 size-28 rounded-full opacity-[0.07] transition-transform duration-500 group-hover:scale-125" />
+      <div className="relative flex items-center justify-between gap-2">
         <span className="text-[12.5px] font-medium text-muted">{label}</span>
         {Icon ? (
-          <span className={cn('grid size-7 place-items-center rounded-lg', tone ? TONE[tone] : 'bg-sunken text-ink-2')}>
-            <Icon className="size-4" />
+          <span className="nt-hue grid size-9 place-items-center rounded-xl shadow-sm transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+            <Icon className="size-[18px]" strokeWidth={2.2} />
           </span>
         ) : null}
       </div>
-      <div className="text-[26px] leading-tight font-semibold tracking-tight text-ink tabular">{value}</div>
-      {hint ? <div className="text-[12.5px] text-muted">{hint}</div> : null}
+      <div className="relative text-[27px] leading-tight font-semibold tracking-tight text-ink tabular">{value}</div>
+      {hint ? <div className="relative text-[12.5px] text-muted">{hint}</div> : null}
     </div>
   );
   return to ? (
@@ -170,16 +209,21 @@ export function PageHeader({
   actions,
   back,
   meta,
+  icon,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   back?: string;
   meta?: ReactNode;
+  /** Coloured page tile (PageIcon), shown before the title. */
+  icon?: ReactNode;
 }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-3.5">
+        {icon ? <div className="hidden sm:block">{icon}</div> : null}
+        <div className="min-w-0">
         {back ? (
           <Link to={back} className="mb-1 inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink">
             <ArrowLeft className="size-3.5 rtl:rotate-180" />
@@ -189,6 +233,7 @@ export function PageHeader({
         <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{title}</h1>
         {description ? <p className="mt-1 max-w-3xl text-[13.5px] text-muted">{description}</p> : null}
         {meta ? <div className="mt-2 flex flex-wrap items-center gap-2">{meta}</div> : null}
+        </div>
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -222,13 +267,13 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-md bg-sunken', className)} />;
+  return <div className={cn('nt-shimmer rounded-md', className)} />;
 }
 
 export function EmptyState({ icon: Icon = Inbox, title, description, action, className }: { icon?: LucideIcon; title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col items-center justify-center gap-2 px-6 py-12 text-center', className)}>
-      <span className="grid size-11 place-items-center rounded-full bg-sunken text-muted">
+      <span className="grid size-12 animate-pop-in place-items-center rounded-2xl bg-accent-soft text-accent">
         <Icon className="size-5" />
       </span>
       <p className="text-[15px] font-medium text-ink">{title}</p>

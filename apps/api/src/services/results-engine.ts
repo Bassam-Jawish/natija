@@ -11,6 +11,7 @@ import {
 } from '@natija/db';
 import {
   ageInDays,
+  cultureFlag,
   deltaExceeded,
   evaluateFormula,
   flagNumeric,
@@ -129,7 +130,8 @@ export async function applyResultValue(input: ApplyResultInput, depth = 0): Prom
   let flag: ResultFlag | null = null;
   let isCritical = false;
   if (!cleared) {
-    if (valueNum !== null) ({ flag, isCritical } = flagNumeric(valueNum, range));
+    if (a.resultType === 'culture') flag = r.culture ? cultureFlag(r.culture) : null;
+    else if (valueNum !== null) ({ flag, isCritical } = flagNumeric(valueNum, range));
     else flag = flagText(valueText, range);
   }
 

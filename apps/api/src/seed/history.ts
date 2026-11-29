@@ -21,6 +21,9 @@ import {
   invoices,
   labs,
   maintenanceLogs,
+  microAntibiotics,
+  microOrganisms,
+  microSpecimens,
   orderItems,
   orders,
   qcMaterials,
@@ -34,7 +37,7 @@ import {
 } from '@natija/db';
 import { LABS } from '@natija/db/seed';
 import { orderCreateInput, patientCreateInput, simulateBody } from '@natija/contracts';
-import { ageInDays, selectRange, type RangeRow } from '@natija/domain';
+import { ageInDays, antibioticsForGroup, selectRange, type RangeRow } from '@natija/domain';
 import { appPool, db, withLab } from '../db';
 import { balanceOf, takePayment } from '../modules/billing/service';
 import { closeSession, createExpense, currentSession, decideApproval, openSession } from '../modules/finance/service';
@@ -46,8 +49,9 @@ import { deliverReport, releaseReport } from '../modules/reports/service';
 import { amendResult, enterResults, recordCriticalCall, validateResults, verifyResults } from '../modules/results/service';
 import { collectSamples, receiveSamples, rejectSample } from '../modules/samples/service';
 import { applyResultValue } from '../services/results-engine';
+import { saveCulture } from '../modules/micro/service';
 import { refreshOrderStatus } from '../services/order-status';
-import { PROFILES, createRng, hashSeed, labPicture, makePatient, pickProfile, type AnalyteMeta, type Rng, type SimPatient } from '@natija/db/seed/data';
+import { PROFILES, createRng, demoCulture, hashSeed, labPicture, makePatient, pickProfile, type AnalyteMeta, type Rng, type SimPatient } from '@natija/db/seed/data';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -386,6 +390,13 @@ function planOrders(w: World, def: LabDef): OrderSim[] {
     const d = makeOrder(w, discounted, 0, 0, ['CHECKUP']);
     Object.assign(d, { at: w.stopAt - 30 * MIN, discount: { percent: 20, reason: DISCOUNT_REASONS[1]! }, holdApproval: true });
     list.push(d);
+  }
+  // Microbiology for the demo: urine cultures from the last three days. Two of three grow; the
+  // older ones are reported with their antibiotic sensitivity, the newest are still incubating.
+  for (let i = 0; i < 6; i++) {
+    const p = makePatient(rng, def.patients + 100 + i, 'uti', def.city, new Date(w.todayStart));
+    p.traits.set('growth', i % 3 !== 2);
+    list.push(makeOrder(w, p, 0, [3, 3, 2, 2, 1, 1][i]!, ['URINE', 'UCULT']));
   }
   return list;
 }
@@ -731,9 +742,23 @@ async function analyzerJob(w: World, o: OrderSim, instrumentId: string, ids: str
 async function manualJob(w: World, o: OrderSim, ids: string[], verifier: Actor, { at, later }: { at: number; later: Later }): Promise<void> {
   const pending = await pendingOf(ids);
   if (!pending.length) return;
-  await enterResults(
-    pending.map((r) => ({ resultId: r.id, value: valueFor(w, o, w.analyteById.get(r.analyteId)?.code ?? '') })),
-  );
+  // Cultures get the full form (organism, colony count, zones); everything else a typed value.
+  const cultures = pending.filter((r) => w.analyteById.get(r.analyteId)?.type === 'culture');
+  if (cultures.length) {
+    const [organisms, antibiotics, specimens] = await Promise.all([
+      db().select().from(microOrganisms),
+      db().select().from(microAntibiotics),
+      db().select().from(microSpecimens).where(eq(microSpecimens.code, 'URINE_MS')),
+    ]);
+    const specimen = specimens[0] ? { id: specimens[0].id, name: specimens[0].nameEn } : null;
+    for (const r of cultures) {
+      await saveCulture(r.id, demoCulture(String(valueFor(w, o, 'CULTURE')), { organisms, antibiotics, specimen }, w.rng, antibioticsForGroup));
+    }
+  }
+  const plain = pending.filter((r) => !cultures.includes(r));
+  if (plain.length) {
+    await enterResults(plain.map((r) => ({ resultId: r.id, value: valueFor(w, o, w.analyteById.get(r.analyteId)?.code ?? '') })));
+  }
   later(at + w.rng.between(3, 20) * MIN, verifier, 'verify', (c) => verifyJob(w, o, ids, c));
 }
 

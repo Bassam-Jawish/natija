@@ -3,6 +3,7 @@
  * reports, delivery and the public patient portal. Dates travel as ISO strings.
  */
 import { z } from 'zod';
+import type { CultureResult } from './micro';
 
 const id = z.string().uuid();
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
@@ -179,7 +180,7 @@ export type BenchResult = {
   id: string;
   orderId: string;
   orderItemId: string;
-  analyte: { id: string; code: string; nameAr: string; nameEn: string; unit: string | null; resultType: 'numeric' | 'text' | 'option' | 'calculated'; decimals: number; options: string[] };
+  analyte: { id: string; code: string; nameAr: string; nameEn: string; unit: string | null; resultType: 'numeric' | 'text' | 'option' | 'calculated' | 'culture'; decimals: number; options: string[] };
   test: { id: string; code: string; nameAr: string; nameEn: string; departmentId: string };
   status: BenchResultStatus;
   /** Value as printed (rounded to the analyte's decimals, qualifiers kept). */
@@ -196,6 +197,8 @@ export type BenchResult = {
   /** The patient's previous validated value for the same analyte. */
   previous: { value: string | null; at: string; flag: BenchFlag | null } | null;
   comment: string | null;
+  /** Culture & sensitivity details (analytes of type "culture"). */
+  culture: CultureResult | null;
   source: BenchResultSource | null;
   instrument: { id: string; code: string; name: string } | null;
   attempts: number;
@@ -357,6 +360,8 @@ export type ReportRow = {
   previous: { value: string | null; at: string } | null;
   comment: string | null;
   amended: boolean;
+  /** Culture & sensitivity block, printed instead of a single value. */
+  culture?: CultureResult | null;
 };
 
 /** Everything printed on a report, frozen at release. */

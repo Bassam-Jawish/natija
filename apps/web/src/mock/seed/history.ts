@@ -6,8 +6,8 @@
  * Work that would happen after "now" is left undone, so the demo day shows every stage at once.
  */
 import { orderCreateInput, patientCreateInput, simulateBody } from '@natija/contracts';
-import { ageInDays, selectRange, type RangeRow } from '@natija/domain';
-import { LABS, PROFILES, createRng, hashSeed, labPicture, makePatient, pickProfile, type AnalyteMeta, type Rng, type SimPatient } from '@natija/db/seed/data';
+import { ageInDays, antibioticsForGroup, selectRange, type RangeRow } from '@natija/domain';
+import { LABS, PROFILES, createRng, demoCulture, hashSeed, labPicture, makePatient, pickProfile, type AnalyteMeta, type Rng, type SimPatient } from '@natija/db/seed/data';
 import { setClock, withContext } from '../core/context';
 import { by, find, insert, rows, update, type Row } from '../core/db';
 import { authFor } from '../modules/auth';
@@ -29,6 +29,7 @@ import { recordQcRun, simulateOnInstrument } from '../modules/instruments';
 import { balanceOf, takePayment } from '../modules/shared/billing';
 import { refreshOrderStatus } from '../modules/shared/order-status';
 import { applyResultValue } from '../modules/shared/results-engine';
+import { saveCulture } from '../modules/micro';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -355,6 +356,13 @@ function planOrders(w: World, def: LabDef): OrderSim[] {
     Object.assign(d, { at: w.stopAt - 30 * MIN, discount: { percent: 20, reason: DISCOUNT_REASONS[1]! }, holdApproval: true });
     list.push(d);
   }
+  // Microbiology for the demo: urine cultures from the last three days. Two of three grow; the
+  // older ones are reported with their antibiotic sensitivity, the newest are still incubating.
+  for (let i = 0; i < 6; i++) {
+    const p = makePatient(rng, def.patients + 100 + i, 'uti', def.city, new Date(w.todayStart));
+    p.traits.set('growth', i % 3 !== 2);
+    list.push(makeOrder(w, p, 0, [3, 3, 2, 2, 1, 1][i]!, ['URINE', 'UCULT']));
+  }
   return list;
 }
 
@@ -422,7 +430,10 @@ function planDays(w: World, q: EventQueue): void {
 async function attempt<T>(fn: () => T | Promise<T>): Promise<T | null> {
   try {
     return await fn();
-  } catch {
+  } catch (err) {
+    // Some steps are expected to fail now and then (the demo plays real rules); set
+    // globalThis.__natijaDebug = true before "Reset demo data" to see why.
+    if ((globalThis as { __natijaDebug?: boolean }).__natijaDebug) console.warn('[demo history]', err);
     return null;
   }
 }
@@ -697,7 +708,22 @@ async function analyzerJob(w: World, o: OrderSim, instrumentId: string, ids: str
 async function manualJob(w: World, o: OrderSim, ids: string[], verifier: Actor, { at, later }: { at: number; later: Later }): Promise<void> {
   const pending = pendingOf(o, ids);
   if (!pending.length) return;
-  await enterResults(pending.map((r) => ({ resultId: r.id, value: valueFor(w, o, w.analyteById.get(r.analyteId)?.code ?? '') })));
+  // Cultures get the full form (organism, colony count, zones); everything else a typed value.
+  const cultures = pending.filter((r) => w.analyteById.get(r.analyteId)?.type === 'culture');
+  for (const r of cultures) {
+    const specimen = rows('microSpecimens').find((x) => x.code === 'URINE_MS');
+    saveCulture(
+      r.id,
+      demoCulture(
+        String(valueFor(w, o, 'CULTURE')),
+        { organisms: rows('microOrganisms'), antibiotics: rows('microAntibiotics'), specimen: specimen ? { id: specimen.id, name: specimen.nameEn } : null },
+        w.rng,
+        antibioticsForGroup,
+      ),
+    );
+  }
+  const plain = pending.filter((r) => !cultures.includes(r));
+  if (plain.length) await enterResults(plain.map((r) => ({ resultId: r.id, value: valueFor(w, o, w.analyteById.get(r.analyteId)?.code ?? '') })));
   later(at + w.rng.between(3, 20) * MIN, verifier, 'verify', (c) => verifyJob(w, o, ids, c));
 }
 

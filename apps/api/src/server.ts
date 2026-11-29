@@ -14,9 +14,12 @@ import { authenticateAgent, authenticateToken, csrfFor, SESSION_COOKIE } from '.
 import { safeEqual } from './lib/crypto';
 import { errorHandler, forbidden, unauthorized } from './lib/errors';
 import { modules } from './modules';
+import { licenseLock, licenseLockedError } from './modules/license/service';
 import { sql } from 'drizzle-orm';
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+/** Open while the license is locked: signing in and out, the license itself, server facts. */
+const LICENSE_FREE = ['/api/v1/auth/', '/api/v1/license', '/api/v1/system/'];
 
 export async function buildServer(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -48,11 +51,11 @@ export async function buildServer(opts: { logger?: boolean } = {}): Promise<Fast
         frameAncestors: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],
-        // Only behind HTTPS in production; locally the app runs on plain http://localhost.
-        upgradeInsecureRequests: config.isProd ? [] : null,
+        // Only behind HTTPS; a lab server on the local network runs on plain http://192.168.x.x.
+        upgradeInsecureRequests: config.https ? [] : null,
       },
     },
-    strictTransportSecurity: config.isProd ? { maxAge: 31_536_000, includeSubDomains: true } : false,
+    strictTransportSecurity: config.https ? { maxAge: 31_536_000, includeSubDomains: true } : false,
     crossOriginEmbedderPolicy: false,
   });
   await app.register(rateLimit, { global: false });
@@ -118,6 +121,11 @@ export async function buildServer(opts: { logger?: boolean } = {}): Promise<Fast
     if (UNSAFE.has(req.method) && !cfg.skipCsrf) {
       const sent = String(req.headers['x-csrf-token'] ?? '');
       if (!sent || !safeEqual(sent, csrfFor(req.auth.sessionId))) throw forbidden('csrf');
+    }
+    // An ended subscription closes the workspace (402) until a new key is entered.
+    if (!LICENSE_FREE.some((p) => req.url.startsWith(p))) {
+      const lic = await licenseLock(req.auth.labId);
+      if (lic.locked) throw licenseLockedError(lic.state);
     }
     if (cfg.perm) {
       const needed = Array.isArray(cfg.perm) ? cfg.perm : [cfg.perm];

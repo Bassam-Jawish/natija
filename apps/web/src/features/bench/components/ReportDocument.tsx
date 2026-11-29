@@ -30,6 +30,8 @@ export function ReportDocument({
 }) {
   const tAr = useMemo(() => i18n.getFixedT('ar', 'bench', 'report'), []);
   const tEn = useMemo(() => i18n.getFixedT('en', 'bench', 'report'), []);
+  const mAr = useMemo(() => i18n.getFixedT('ar', 'micro'), []);
+  const mEn = useMemo(() => i18n.getFixedT('en', 'micro'), []);
   const bi = language === 'bilingual';
   /** Bilingual reports read left-to-right with English names first and Arabic under them. */
   const primary = language === 'ar' ? 'ar' : 'en';
@@ -83,6 +85,91 @@ export function ReportDocument({
     </div>
   );
 
+  /** A microbiology label in the report's language(s). */
+  const LM = (key: string): ReactNode =>
+    bi ? (
+      <>
+        <span lang="en">{mEn(key)}</span>
+        <span className="sep"> / </span>
+        <span lang="ar" dir="rtl">
+          {mAr(key)}
+        </span>
+      </>
+    ) : primary === 'ar' ? (
+      mAr(key)
+    ) : (
+      mEn(key)
+    );
+
+  /** Culture & sensitivity: specimen, organism(s) with colony count, antibiotics S first, then I, then R. */
+  const cultureBlock = (c: NonNullable<ReportRow['culture']>) => {
+    const ORDER = { S: 0, I: 1, R: 2 } as const;
+    return (
+      <div className="culture" dir="ltr">
+        <div className="cul-meta">
+          {c.specimen ? (
+            <span>
+              <b>{LM('report.specimen')}:</b> {c.specimen}
+            </span>
+          ) : null}
+          {c.incubation ? (
+            <span>
+              <b>{LM('report.incubation')}:</b> {c.incubation}
+            </span>
+          ) : null}
+        </div>
+        {c.organisms.map((o) => {
+          const rows = [...o.sensitivities].filter((x) => x.result).sort((a, b) => ORDER[a.result!] - ORDER[b.result!] || a.name.localeCompare(b.name));
+          return (
+            <div key={o.key} className="cul-org">
+              <div className="cul-org-head">
+                <b>{LM('report.growth')}:</b> <i>{o.name}</i>
+                {o.colonyCount ? (
+                  <>
+                    {'  ·  '}
+                    <b>{LM('report.colonyCount')}:</b> <span className="ltr">{o.colonyCount}</span>
+                  </>
+                ) : null}
+              </div>
+              {o.note ? <div className="cul-note">{o.note}</div> : null}
+              {rows.length ? (
+                <table className="cul-table">
+                  <thead>
+                    <tr>
+                      <th>{LM('report.agent')}</th>
+                      <th className="num">{LM('report.zone')}</th>
+                      <th>{LM('report.interpretation')}</th>
+                      {c.printTradeNames ? <th>{LM('report.trade')}</th> : null}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((x) => (
+                      <tr key={x.code} className={`sir-${x.result}`}>
+                        <td>
+                          {x.name} <span className="muted">({x.code})</span>
+                        </td>
+                        <td className="num">{x.zone ?? x.mic ?? ''}</td>
+                        <td>
+                          <b>{x.result}</b> · {LM(`sir.${x.result}`)}
+                        </td>
+                        {c.printTradeNames ? <td className="trade">{x.tradeNames ?? ''}</td> : null}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : null}
+            </div>
+          );
+        })}
+        {c.printRemarks && c.remarks ? (
+          <div className="cul-remarks">
+            <b>{LM('report.remarks')}:</b> {c.remarks}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
   const field = (label: ReactNode, value: ReactNode, wide?: boolean) => (
     <div className={wide ? 'pf wide' : 'pf'}>
       <div className="pf-label">{label}</div>
@@ -127,6 +214,11 @@ export function ReportDocument({
             ) : null}
           </td>
         </tr>
+        {row.culture ? (
+          <tr className="culture-row">
+            <td colSpan={6}>{cultureBlock(row.culture)}</td>
+          </tr>
+        ) : null}
         {row.comment ? (
           <tr className="comment-row">
             <td colSpan={6}>
@@ -398,6 +490,19 @@ function reportCss(pageLabel: string) {
 .rpt .second { font-size: 7.5pt; color: #555; }
 .rpt .amended-mark { font-size: 7pt; margin-inline-start: 4px; font-weight: 400; }
 .rpt .comment-row td { font-size: 8.5pt; font-style: italic; padding-top: 0; }
+.rpt .culture-row td { padding: 2px 0 8px; }
+.rpt .culture { border: 0.6px solid #888; border-radius: 4px; padding: 6px 8px; text-align: left; }
+.rpt .culture .cul-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 9pt; }
+.rpt .culture .cul-org { margin-top: 5px; }
+.rpt .culture .cul-org-head { font-size: 9.5pt; margin-bottom: 3px; }
+.rpt .culture .cul-note { font-size: 8.5pt; font-style: italic; margin-bottom: 3px; }
+.rpt .culture table.cul-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+.rpt .culture table.cul-table th { text-align: start; font-weight: 600; border-bottom: 0.6px solid #888; padding: 2px 4px; }
+.rpt .culture table.cul-table td { padding: 1.5px 4px; border-bottom: 0.3px solid #ccc; vertical-align: top; }
+.rpt .culture table.cul-table .num { text-align: center; width: 12%; }
+.rpt .culture table.cul-table td.trade { color: #444; }
+.rpt .culture tr.sir-R td { font-weight: 600; }
+.rpt .culture .cul-remarks { font-size: 9pt; margin-top: 5px; }
 .rpt .pending { margin-top: 8px; font-size: 8.5pt; }
 .rpt .signature { margin-top: 12px; font-size: 8.5pt; break-inside: avoid; }
 .rpt .sig-line { margin-top: 2px; }

@@ -29,6 +29,12 @@ export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
 }
 
+/** Called when the server refuses work because the lab's license has ended (402). */
+let onLicenseLocked: (() => void) | null = null;
+export function setLicenseLockedHandler(fn: () => void) {
+  onLicenseLocked = fn;
+}
+
 const BASE = '/api/v1';
 
 type Query = Record<string, string | number | boolean | null | undefined | string[]>;
@@ -51,6 +57,7 @@ async function mockCall<T>(method: string, path: string, body?: unknown): Promis
   if (res.status === 204) return undefined as T;
   if (res.status >= 400) {
     if (res.status === 401 && onUnauthorized && !path.startsWith('/auth/login')) onUnauthorized();
+    if (res.status === 402) onLicenseLocked?.();
     const p = (res.data ?? {}) as { title?: string; code?: string; errors?: Record<string, string[]>; detail?: string };
     throw new ApiError(res.status, p.code ?? `http_${res.status}`, p.title ?? 'Error', p.errors, p.detail);
   }
@@ -74,6 +81,7 @@ async function request<T>(method: string, path: string, body?: unknown, init?: {
   const data = isJson ? await res.json() : await res.text();
   if (!res.ok) {
     if (res.status === 401 && onUnauthorized && !path.startsWith('/auth/login')) onUnauthorized();
+    if (res.status === 402) onLicenseLocked?.();
     const p = (isJson ? data : {}) as { title?: string; code?: string; errors?: Record<string, string[]>; detail?: string };
     throw new ApiError(res.status, p.code ?? `http_${res.status}`, p.title ?? res.statusText, p.errors, p.detail);
   }

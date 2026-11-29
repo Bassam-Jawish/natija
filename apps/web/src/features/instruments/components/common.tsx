@@ -50,7 +50,7 @@ export function ConfidenceChip({ confidence }: { confidence: 'V' | 'L' | 'U' }) 
   );
 }
 
-const HL7_VERSION: Record<string, string> = { cobas_pure: '2.5', mindray_bs430: '2.3.1' };
+const HL7_VERSION: Record<string, string> = { cobas_pure: '2.5.1', mindray_bs430: '2.3.1', mindray_cl2600i: '2.3.1', boule_m32: '2.5' };
 
 type ConnectionFields = Pick<InstrumentListItem, 'model' | 'protocol' | 'transport' | 'host' | 'port' | 'serialPort' | 'baudRate'>;
 

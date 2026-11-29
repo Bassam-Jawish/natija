@@ -8,12 +8,15 @@ import { useFormat } from '@/lib/format';
 import { useBi } from '@/lib/i18n';
 import { useLive } from '@/lib/live';
 import { cn } from '@/lib/utils';
-import { Card, ErrorState, PageHeader, Skeleton, StatTile } from '@/components/ui';
+import { Card, CountUp, ErrorState, PageHeader, Skeleton, StatTile } from '@/components/ui';
+import { PageIcon } from '@/components/layout/PageIcon';
+import { LayoutDashboard } from 'lucide-react';
 import { dashboardKey } from '../api';
 import { BarList, ChartFrame, ColumnChart, LineChart } from '../components/charts';
 import { FilterBar, usePairName, useRangeParam } from '../components/common';
 import { CriticalsPanel, InstrumentsStrip, OverduePanel, RejectionsPanel, TurnaroundPanel } from '../components/dashboard/Panels';
 import { Pipeline } from '../components/dashboard/Pipeline';
+import { WelcomeHero } from '../components/dashboard/WelcomeHero';
 
 const pad = (h: number) => String(h).padStart(2, '0');
 
@@ -37,7 +40,9 @@ export default function DashboardPage() {
 
   return (
     <div>
+      <WelcomeHero />
       <PageHeader
+        icon={<PageIcon icon={LayoutDashboard} hue="indigo" />}
         title={t('dashboard.title')}
         description={t('dashboard.description', { lab: bi(lab, 'name') })}
         meta={
@@ -55,19 +60,25 @@ export default function DashboardPage() {
 
       {d ? (
         <ChartFrame fetching={query.isPlaceholderData} className="flex flex-col gap-4">
-          <div className={cn('grid gap-3 sm:grid-cols-2 lg:grid-cols-3', d.money ? 'xl:grid-cols-5' : 'xl:grid-cols-3')}>
+          <div className={cn('nt-stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3', d.money ? 'xl:grid-cols-5' : 'xl:grid-cols-3')}>
             <StatTile
               label={t('dashboard.kpi.patients')}
-              value={f.number(d.kpis.patients)}
+              value={<CountUp value={d.kpis.patients} format={(n) => f.number(Math.round(n))} />}
               hint={t('dashboard.kpi.newPatients', { count: d.kpis.newPatients, n: f.number(d.kpis.newPatients) })}
               icon={Users}
               tone="accent"
               to={can('patients.read') ? '/patients' : undefined}
             />
-            <StatTile label={t('dashboard.kpi.orders')} value={f.number(d.kpis.orders)} icon={ClipboardList} tone="info" to={can('orders.read') ? '/orders' : undefined} />
+            <StatTile
+              label={t('dashboard.kpi.orders')}
+              value={<CountUp value={d.kpis.orders} format={(n) => f.number(Math.round(n))} />}
+              icon={ClipboardList}
+              tone="info"
+              to={can('orders.read') ? '/orders' : undefined}
+            />
             <StatTile
               label={t('dashboard.kpi.tests')}
-              value={f.number(d.kpis.tests)}
+              value={<CountUp value={d.kpis.tests} format={(n) => f.number(Math.round(n))} />}
               hint={d.kpis.orders ? t('dashboard.kpi.perOrder', { n: f.number(d.kpis.tests / d.kpis.orders, 1) }) : undefined}
               icon={FlaskConical}
               tone="violet"
@@ -76,7 +87,7 @@ export default function DashboardPage() {
               <>
                 <StatTile
                   label={t('dashboard.kpi.revenue')}
-                  value={f.money(d.money.revenue)}
+                  value={<CountUp value={d.money.revenue} format={(n) => f.money(n)} />}
                   hint={t('dashboard.kpi.collected', { amount: f.money(d.money.collected) })}
                   icon={Banknote}
                   tone="ok"
@@ -84,7 +95,7 @@ export default function DashboardPage() {
                 />
                 <StatTile
                   label={t('dashboard.kpi.outstanding')}
-                  value={f.money(d.money.outstanding)}
+                  value={<CountUp value={d.money.outstanding} format={(n) => f.money(n)} />}
                   hint={t('dashboard.kpi.insurer', { amount: f.money(d.money.insurer) })}
                   icon={HandCoins}
                   tone={d.money.outstanding > 0 ? 'warn' : 'muted'}

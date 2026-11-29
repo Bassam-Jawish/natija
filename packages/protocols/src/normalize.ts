@@ -318,6 +318,11 @@ function normalizeHl7(model: NormalizeModel, raw: string): InstrumentMessage {
           spec.comments.push(`specimen observation ${hl7Get(s, 3, d)} = ${obxValue(s, msg)}`);
           continue;
         }
+        // cobas pure adds supplemental rows (OBX-3.4 "S_OTHER": calibration, QC state, reagent…).
+        if (hl7Get(s, 3, d, 4).trim().toUpperCase() === 'S_OTHER') {
+          spec.comments.push(`${hl7Get(s, 3, d, 1)} = ${obxValue(s, msg) ?? ''}`.trim());
+          continue;
+        }
         const code = hl7Get(s, 3, d, 1).trim();
         if (!code) {
           warnings.push('OBX without an observation identifier');
@@ -346,7 +351,7 @@ function normalizeHl7(model: NormalizeModel, raw: string): InstrumentMessage {
       }
     }
   } else if (label === 'ORU^R01') {
-    const mindray = model === 'mindray_bs430';
+    const mindray = model === 'mindray_bs430' || model === 'mindray_cl2600i';
     // Mindray: MSH-16 carries the result type (0 sample, 1 calibration, 2 QC) per secondary sources.
     const isQc = mindray && hl7Get(msg.segments[0]!, 16, d) === '2';
     let spec: NormalizedSpecimen | null = null;

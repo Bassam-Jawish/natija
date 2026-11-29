@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, FileWarning, Search, UserPlus, X } from 'lucide-react';
+import { ExternalLink, FileWarning, FlaskConical, Search, UserPlus, X } from 'lucide-react';
 import type { OrderCreated, OrderCreateInput, OrderItemInput, PatientSummary } from '@natija/contracts';
 import { useAuth } from '@/lib/auth';
 import { useFormat } from '@/lib/format';
@@ -16,7 +16,8 @@ import { PatientForm } from '../components/PatientForm';
 import { CashSessionNotice, DiscountFields, MethodPicker, parseAmount } from '../components/PaymentDialogs';
 import { QuoteLines } from '../components/QuoteLines';
 import { ReceptionSuccess } from '../components/ReceptionSuccess';
-import { itemKey, TestPicker } from '../components/TestPicker';
+import { TestChooserDialog } from '../components/TestChooser';
+import { itemKey } from '../components/TestPicker';
 import { apiCode, FdErrorState, LinkButton, Notice, PatientMeta, SumRow, useFdError, usePatientName } from '../components/shared';
 
 type DiscountState = { open: boolean; mode: 'amount' | 'percent'; value: string; reason: string };
@@ -56,7 +57,8 @@ export default function ReceptionPage() {
   const payKey = useRef(idempotencyKey());
   const firstNameRef = useRef<HTMLInputElement>(null);
   const finderRef = useRef<HTMLInputElement>(null);
-  const testSearchRef = useRef<HTMLInputElement>(null);
+  const testButtonRef = useRef<HTMLButtonElement>(null);
+  const [chooserOpen, setChooserOpen] = useState(false);
 
   // Defaults once the form data is in.
   useEffect(() => {
@@ -153,7 +155,7 @@ export default function ReceptionPage() {
     create.mutate();
   };
 
-  const focusSoon = (ref: RefObject<HTMLInputElement | null>) => setTimeout(() => ref.current?.focus(), 30);
+  const focusSoon = (ref: RefObject<HTMLElement | null>) => setTimeout(() => ref.current?.focus(), 30);
 
   const reset = (next: 'find' | 'new' = 'find') => {
     setCreated(null);
@@ -178,7 +180,7 @@ export default function ReceptionPage() {
     setPicked(p);
     setPatientId(p.id);
     setMode('find');
-    focusSoon(testSearchRef);
+    focusSoon(testButtonRef);
   };
 
   const toggle = (item: OrderItemInput) => {
@@ -203,7 +205,7 @@ export default function ReceptionPage() {
         reset('new');
       } else if (e.key === 'F4') {
         e.preventDefault();
-        if (!created) testSearchRef.current?.focus();
+        if (!created && form) setChooserOpen(true);
       } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         if (!created) submit();
@@ -343,8 +345,25 @@ export default function ReceptionPage() {
           <Card title={t('reception.tests')} description={items.length ? t('reception.selectedCount', { count: q?.lines.length ?? items.length }) : undefined}>
             {form ? (
               <div className="flex flex-col gap-4">
-                <TestPicker form={form} payerGroupId={payerGroupId} selected={items} onToggle={toggle} searchRef={testSearchRef} />
-                <QuoteLines quote={q} loading={quote.isFetching} stale={quote.isPlaceholderData || (quote.isFetching && !!q)} onRemove={toggle} />
+                {/* A big button that opens the test chooser (large cards in a popup). */}
+                <button
+                  ref={testButtonRef}
+                  type="button"
+                  onClick={() => setChooserOpen(true)}
+                  className="group flex w-full items-center gap-4 rounded-2xl border-2 border-dashed border-accent/40 bg-accent-soft/40 p-4 text-start transition-all hover:border-accent hover:bg-accent-soft/70 focus-visible:border-accent"
+                >
+                  <span className="nt-hue grid size-12 shrink-0 place-items-center rounded-2xl shadow-md transition-transform duration-300 group-hover:scale-110" data-hue="sky">
+                    <FlaskConical className="size-6" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] font-semibold text-ink">{items.length ? t('chooser.addMore') : t('chooser.open')}</span>
+                    <span className="block text-[13.5px] text-muted">{t('chooser.openHint')}</span>
+                  </span>
+                  <Kbd>F4</Kbd>
+                </button>
+                <TestChooserDialog open={chooserOpen} onOpenChange={setChooserOpen} form={form} payerGroupId={payerGroupId} selected={items} onToggle={toggle} />
+                {/* Nothing picked yet: the button above is the empty state. */}
+                {items.length ? <QuoteLines quote={q} loading={quote.isFetching} stale={quote.isPlaceholderData || (quote.isFetching && !!q)} onRemove={toggle} /> : null}
                 {quote.error ? <Notice tone="crit">{errorText(quote.error)}</Notice> : null}
               </div>
             ) : (

@@ -1,6 +1,6 @@
 # Analyzer integration
 
-> **Honesty statement.** Every analyzer integration in Natija is at readiness level **L0 (simulated)**. None of them has been connected to, or tested against, a real analyzer. The protocol code follows the research below: some of it comes from manufacturer manuals (verified), some from secondary sources (likely), and for one analyzer no specification exists at all (unknown). Natija must never present an analyzer as "integrated" until it reaches L3 in that lab.
+> **Honesty statement.** Every analyzer integration in Natija is at readiness level **L0 (simulated)**: none has been tested against a real analyzer yet. The protocol code follows the research below, labelled **V** (vendor manual seen), **L** (credible secondary source: an LIS integrator's driver, real traces) or **U** (unknown). Natija must never present an analyzer as "integrated" until it reaches **L3** in that lab.
 
 ## Readiness levels
 
@@ -9,141 +9,160 @@
 | L0 | Simulated | Demo traffic only, from Natija's simulators | The default for every instrument |
 | L1 | Built to spec | Implemented from the vendor's host-interface manual for that model and software version | Get the manual, check every field position used below, fix the dialect, add tests from the manual's examples |
 | L2 | Bench-tested | Tested against a real analyzer, outside patient work | Run each message type (results, QC, query, download) and each fault (cable pulled, analyzer off, bad barcode) on site |
-| L3 | In service | Validated by the lab and used for patient results | Parallel run against manual entry, documented comparison, sign-off by the lab director |
+| L3 | In service | Validated by the lab and used for patient results | Parallel run against the current system, documented comparison, sign-off by the lab director |
 
-The level is stored per instrument (`instruments.integration_level`), shown in the UI with these labels (`INTEGRATION_LEVEL_LABELS` in `packages/contracts/src/instruments.ts`), and changing it is audited.
+The level is stored per instrument (`instruments.integration_level`), shown in the UI, and changing it is audited.
 
-## Summary
+## The lab's analyzers (Damascus pilot, photographed 24/11/2026)
 
-| Analyzer | Connection | Protocol | Direction | Confidence | Level |
+| Analyzer | Natija model | Protocol | Connection | Direction | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| Roche cobas pure | Ethernet | HL7 v2.5 over MLLP, IHE LAW | Bidirectional: query + download | Verified | L0 |
-| Roche cobas e 411 | RS-232 (DB-9), 9600 8N1 | ASTM E1381 / E1394 | Bidirectional: query + download | Verified | L0 |
-| Sysmex XN-L / XN (XN-550) | LAN (analyzer connects to host) or RS-232 | ASTM E1381 / E1394 | Bidirectional: query | Likely | L0 |
-| Mindray BS-430 | LAN (analyzer connects to host) | HL7 v2.3.1 over MLLP (or ASTM) | Bidirectional: query | Likely | L0 |
-| Medica EasyStat / EasyBloodGas | RS-232, 2400 8N1, Medica cable | Printout text, no framing | Results only | Verified (layout assumed) | L0 |
-| Boditech ichroma III | Unknown | **No public specification** (demo uses an invented format) | Unknown | Unknown | L0 |
+| Roche **cobas pure** (c 303 / e 402 / ISE) | `cobas_pure` | HL7 **v2.5.1**, IHE LAW, MLLP, UTF-8 | Ethernet, analyzer is client or server (setting), default port 54000 | Bidirectional: query (QBP^Q11) + download (OML^O33) | **V** |
+| Roche **cobas e 411** (disk) | `cobas_e411` | ASTM E1381 / E1394 ("Elecsys" protocol type) | **RS-232 only**, DB-9, 9600 8N1, max 15 m | Bidirectional: real-time query + batch | **V** |
+| Sysmex **XN-350** (XN-L) | `sysmex_xn` | "XN-L series ASTM" (E1381-02 / E1394-97) | LAN, analyzer is **TCP client**; or RS-232C 9600 8N1 null modem | Bidirectional: host query | **L** (ports **V**) |
+| Sysmex **CA-660** (CA-600 coagulation) | not built yet | Sysmex fixed-length text (CA1000/CA500 format) or ASTM | **RS-232 only**, needs CTS/DSR handshake wired | Results; order inquiry in Class B | **V** (ASTM layout **L**) |
+| Boditech **ichroma III** | `ichroma3` | **No public specification.** One ichroma II trace suggests HL7 v2.6 OUL^R24 over MLLP | Unknown | Unknown | **U** |
+| Boule **Medonic M32** | `boule_m32` | HL7 over LAN (manual); HL7 or XML over USB / USB-RS232 | LAN, port set by Boule service at install | **Results only** (export, "Send with Ack") | **V** (segments **U**) |
+| Mindray **CL-2600i** | `mindray_cl2600i` | HL7 v2.3.1 over MLLP (or ASTM E1394-97) | LAN, analyzer is **TCP client** (connects to LIS IP:port) | Bidirectional: QRY^Q02 → QCK + DSR^Q03 | **L** |
+| Mindray **BS-430** | `mindray_bs430` | HL7 v2.3.1 over MLLP (or ASTM) | LAN; integrators disagree on client vs server: check its LIS screen | Bidirectional | **L** |
+| Medica **EasyBloodGas** | `medica_easystat` | Printout text (older units); H/P/O/R/L records (2015 LIS option) | RS-232 2400 8N1, Medica cable P/N 6537 | Results only | **V** (printout) / **L** |
+
+"Natija model" is what you choose under **Analyzers → New instrument**. The Sysmex CA-660 is not
+built yet: it needs its own text dialect (see below) and is the next one to add.
+
+## Connecting, testing and going live
+
+The same seven steps for every analyzer. Do them one analyzer at a time, starting with the
+simplest (Medica or Medonic, results only), and keep Auto Medical running in parallel until L3.
+
+### 1. Ask the distributor (before touching anything)
+
+1. The **host / LIS interface manual for that model and software version** (Roche: "Host Interface Manual"; Sysmex: "XN-L series ASTM host interface specification"; Mindray: "Host Interface Manual"; Boule: HL7 export description; Boditech: "ichroma III LIS interface specification").
+2. Is the LIS option licensed and switched on? Who configures the analyzer side (usually the vendor engineer)?
+3. The test codes the analyzer sends (cobas: **host codes**, as on the Host Settings → Host Code screen; Mindray: channel numbers and test names; Sysmex: parameter names).
+
+### 2. Cable
+
+| Analyzer | Cable to |
+| --- | --- |
+| cobas pure, Mindray CL-2600i, Mindray BS-430, Medonic M32, Sysmex XN-350 (LAN) | Network cable into the lab switch. Give each a **fixed IP** (on the analyzer or by DHCP reservation). |
+| cobas e 411, Sysmex CA-660, Medica | RS-232 cable into the **Lab Agent PC** (USB-to-serial adapter if the PC has no COM port), or into a serial device server (e.g. Moxa NPort) on the network. e 411: confirm null-modem vs straight in its manual. CA-660: the cable must carry CTS/DSR. Medica: its own cable P/N 6537. |
+| ichroma III | Ask Boditech first: LAN or serial, and which format. |
+
+### 3. Set up the analyzer side (with the vendor engineer)
+
+- **cobas pure**: Utility → Host Settings (Administrator, Standby, host communication Off) → *Communication*: CU role **Client**, LIS IP = the Lab Agent PC (or lab server), port e.g. 54000; *Host Code*: one host code per test (already set on your unit: GLUC3 = 31, UREAL = 3, TRIGL = 10 …); *Test Selection Inquiry*: on (real-time query), timeout 18 s.
+- **cobas e 411**: Utility → System → Host Communication Setting: 9600, 8N1, protocol **Elecsys**, real-time query on; Utility → Host Test Code: a code per test.
+- **Sysmex XN-350**: Setting → Output Setting → Host Computer → TCP/IP: format **XN-L series ASTM**, host IP = Lab Agent PC, port e.g. 9101; Analysis Ordering → Realtime Host Order (needs a barcode scanner or typed sample numbers).
+- **Sysmex CA-660**: Settings → I/O Setting → Host Computer: **Class B**, format **ASTM** (or CA1000), 9600, inquiry Auto.
+- **Mindray CL-2600i / BS-430**: Setup → LIS (communication): TCP/IP, LIS IP and port, protocol HL7, Bidirectional, "Auto connect to LIS"; note each test's channel number.
+- **Medonic M32**: Setup → Advanced Setup → Communication Setup → Export Target **HL7** (LAN) with "Send with Ack" (Boule service sets the port).
+- **Medica EasyBloodGas**: nothing to set; it prints to the serial port.
+
+### 4. Set up Natija
+
+1. **Analyzers → New instrument**: model, code, connection (TCP server/client or serial), port.
+2. **Analyzers → Lab Agents → New agent**, then on the Lab Agent PC: `pnpm agent enroll --server http://192.168.1.100 --code XXXX-XXXX` and `pnpm agent run` (see `apps/agent/README.md`). Analyzers that connect to the host (cobas pure as client, XN-L, Mindray) connect to the agent's port.
+3. **Code mappings** on the instrument page: each analyzer code → the Natija test (and unit). Use exactly the codes from step 1 (cobas host codes, Mindray names or channel numbers).
+
+### 5. First traffic (L1 → L2), outside patient work
+
+1. Run a **control** or an old sample. On the instrument page, **Messages** shows the raw message, the parsed records and what happened to every value.
+2. Fix every red line: unknown code → add a mapping; unknown sample → check the barcode; unit mismatch → set the mapping's unit and factor.
+3. Test the **host query**: register a test order in Natija, put its tube on the analyzer, and check the analyzer receives the tests.
+4. Test the faults: pull the cable mid-run, switch the analyzer off, scan a wrong barcode. Nothing may be lost or applied to the wrong patient.
+5. Set the instrument's level to **L2**.
+
+### 6. Parallel run (L2 → L3)
+
+For one to two weeks, results flow into both Auto Medical and Natija. Each day, compare 20–30
+samples per analyzer value by value (export from both). Record every difference and its cause.
+When there are none left, the lab director signs off and the instrument goes to **L3**.
+
+### 7. Go live
+
+Stop sending that analyzer to the old system. Keep the old system read-only for history.
+Watch the **Review queue** daily for the first week.
 
 ## How a result travels
 
 ```
-Analyzer ──RS-232 / TCP──► Lab Agent (lab PC) ──HTTPS, outbound only──► /api/v1/agent/messages ──► ingest ──► results engine
-            link layer        journal on disk                               (SHA-256 dedup)          │
-            ACK/NAK           outbox + retries                                                       ├─► review queue (anything not applied)
-            host queries ◄──  worklist cache ◄── GET /api/v1/agent/worklist                          └─► QC runs (control specimens)
+Analyzer ──RS-232 / TCP──► Lab Agent (lab PC) ──HTTP on the lab network──► /api/v1/agent/messages ──► ingest ──► results engine
+            link layer        journal on disk                                 (SHA-256 dedup)          │
+            ACK/NAK           outbox + retries                                                          ├─► review queue (anything not applied)
+            host queries ◄──  worklist cache ◄── GET /api/v1/agent/worklist                             └─► QC runs (control specimens)
 ```
 
 1. **Link layer** (`packages/protocols`): ASTM E1381 frames with checksums and ENQ/ACK/NAK/EOT, HL7 over MLLP with acknowledgements, or raw text for printout analyzers.
-2. **Journal before acknowledgement** (Lab Agent): an ASTM frame is written to SQLite before its ACK; an HL7 message before its ACK; a printout when it ends. Writes use `synchronous=FULL`. If the write fails the frame is NAKed and the analyzer keeps the data.
-3. **Upload** with the SHA-256 of the raw text as idempotency key; the agent retries with backoff and keeps everything while the internet is down.
-4. **Ingest** (`apps/api/src/services/ingest.ts`), for every message, agent or simulated:
-   - store it; the same content for the same instrument twice is a **duplicate**: logged, never applied again;
-   - parse it with the model's dialect; unreadable → status `error`;
-   - find the tube by barcode, map each instrument code to an analyte (`instrument_mappings`), find the pending result on that tube's order line, convert with the map's `unit_factor`, and write it through `applyResultValue()` (flags, reference range, delta check, critical alerts, audit);
-   - mark received/collected tubes `in_analysis`, refresh order status, mark the instrument online, publish a live event.
-5. **Nothing is dropped silently.** A value that cannot be applied safely becomes a review item:
-
-| Reason | When |
-| --- | --- |
-| `unknown_sample` | No tube with that barcode, or the analyzer sent no sample ID |
-| `unknown_code` | No active code mapping for the instrument code |
-| `unit_mismatch` | The unit sent differs from the mapping's instrument unit: never converted silently |
-| `no_order_item` | The analyte is not ordered on that tube (including "ordered on another tube of the order": a value measured in one specimen never lands on a test planned for another) |
-| `sample_rejected` | The tube was rejected |
-| `result_locked` | The result is already validated or released; the value is kept as an attempt only |
-
-   A reviewer assigns the value to a result (through the same results engine, audited; optionally remembering a new code mapping) or dismisses it with a note. Values the analyzer itself marks "cannot be done" (ASTM `R.9` / HL7 `OBX-11` = `X`) and empty values are not written; the test stays pending and the message shows why.
-6. **QC**: control specimens (ASTM action code `Q`, LAW `SPM-11 = Q`, Mindray `MSH-16 = 2`) become `qc_runs` for the matching active QC material (same analyte, this analyzer preferred, lot/level matched against the control ID) and are judged with the Westgard rules; a rejected run notifies everyone with `instruments.manage`.
-
-Message statuses: `processed` (all applied), `partial` (some to review), `unmatched` (nothing applied), `duplicate`, `error` (unreadable, incomplete or failed).
-
-## The Lab Agent
-
-A Node.js service on a Windows PC in the lab (`apps/agent`, install notes in `apps/agent/README.md`).
-
-- **Transports** per analyzer: TCP server (the analyzer, or a serial device server in TCP-client mode, connects to the agent; optional `allowFrom` IP list), TCP client (the agent connects to the analyzer or to a serial device server in TCP-server mode), or a local COM port through the optional `serialport` package.
-- **Protocols**: the same link layers as the simulators. The agent is always the host (LIS) side.
-- **Journal**: `journal.sqlite` (built-in `node:sqlite`): frames, messages/outbox, outbound replies, worklist cache. After a crash, frames of an unfinished ASTM transmission are rebuilt: messages that reached their L record are uploaded, the rest is uploaded as *incomplete* (stored for review with status `error`, never applied).
-- **Host queries** are answered locally from a worklist cache refreshed every 5 s (`GET /api/v1/agent/worklist`), so analyzers get their orders instantly and while the internet is down (up to `worklistMaxAgeMinutes`, default 12 h; older → "no work"). The worklist carries barcode, priority, sex, birth date and instrument test codes — no patient names.
-- **Heartbeat** every 30 s with each link's state. The platform marks an instrument online when its link is up or traffic arrived in the last 5 minutes; a background job marks instruments behind a real agent offline after 5 silent minutes.
-- **Status page** on `http://127.0.0.1:7300/status` and `/worklist` (loopback only).
-- **Enrollment**: an admin creates the agent in Natija and gets an 8-character one-time code (24 hours; only a keyed hash is stored). `pnpm agent enroll --server URL --code XXXX-XXXX` exchanges it for a long-lived token (only its hash is stored on the server). Revoking the agent stops the token at once.
-
-## Simulators
-
-Two ways to produce traffic without an analyzer. Both are labelled simulated everywhere (messages carry `is_simulated`).
-
-Values are drawn per test from the model's normal, abnormal or critical span. A simulated blood count is then made consistent, as a real analyzer's is: the differential adds up to 100 %, absolute counts follow the WBC, and HCT, RBC and MCH follow from HGB, MCV and MCHC. Other panels stay independent draws, so the demo seed uses its own coherent values for lipids, bilirubins, proteins, PT/INR and blood gas.
-
-- **In the platform**: `POST /api/v1/instruments/:id/simulate` builds messages for the instrument's model, runs them through the real link layer in memory (frames, checksums, ACK/NAK, MLLP acknowledgements) and ingests what the host side received, through the per-lab "Virtual Lab Agent (demo)". The response shows the wire trace, the raw messages, the parsed records and the outcome of every value. Faults: `duplicate`, `bad_checksum` (ASTM: every attempt of frame 2 fails, the host NAKs 7 times, the analyzer gives up, nothing is applied and the partial message is stored with status `error`; HL7 has no checksum, so a message with broken delimiters is sent and refused with MSA-1 `AR`), `unknown_code`, `unknown_sample`. Option `qc: true` sends QC results for the analyzer's QC materials.
-- **CLI** (`apps/simulator`, see its README): plays one analyzer against a running Lab Agent over TCP, including host queries and faults the in-platform simulator cannot show: `drop-mid-message` (connection cut before EOT) and `late-ack` (the analyzer answers after the agent's 15-second timeout).
+2. **Journal before acknowledgement** (Lab Agent): every frame or message is written to SQLite before its ACK. If the write fails the frame is NAKed and the analyzer keeps the data.
+3. **Upload** with the SHA-256 of the raw text as idempotency key; retries with backoff; everything stays queued while the server is off.
+4. **Ingest**: duplicate check, parse with the model's dialect, find the tube by barcode, map codes, convert units, write through the results engine (flags, ranges, delta check, criticals, audit). Anything that can't be applied safely goes to the **review queue** (`unknown_sample`, `unknown_code`, `unit_mismatch`, `no_order_item`, `sample_rejected`, `result_locked`). Nothing is dropped silently.
+5. **QC**: control specimens (ASTM action code `Q`, LAW `SPM-11 = Q`, Mindray `MSH-16 = 2`) become QC runs judged with the Westgard rules.
 
 ## Per-analyzer notes
 
-Field references: ASTM `R.4` = field 4 of the R record (E1394 numbering, field 1 is the record type); HL7 `OBX-5` = field 5 of OBX. Code: `packages/protocols/src/normalize.ts` (reading), `simulate.ts` (writing).
+Field references: ASTM `R.4` = field 4 of the R record; HL7 `OBX-5` = field 5 of OBX. Code: `packages/protocols/src/normalize.ts` (reading), `simulate.ts` (writing).
 
-### Roche cobas pure (c 303 / e 402 / ISE) — HL7 v2.5, IHE LAW
+### Roche cobas pure — HL7 v2.5.1, IHE LAW (V)
 
-**Verified (manufacturer manual):** Ethernet. HL7 v2.5 over MLLP (`<VT>` message `<FS><CR>`), UTF-8, IHE Laboratory Analytical Workflow message set. Results: `OUL^R22`, acknowledged with `ACK`. Order query: `QBP^Q11` → `RSP^K11`, then the orders as `OML^O33` → `ORL^O34`. Batch download: `OML^O33`. The analyzer can be TCP client or server; default port 54000. `OBX-3` is the application code or host code, `OBX-6` the unit, `OBX-8` the abnormal flags (H/N/L). `SPM` and `SAC` carry the sample and container IDs.
+Roche Host Interface Manual v2.1 (software 01-03 and later). `MSH-12` = 2.5.1, `MSH-18` = UNICODE UTF-8, MLLP framing. Results `OUL^R22` answered with `ACK^R22`; query `QBP^Q11` (`QPD-1` INIBAR first run / RRRBAR rerun, `QPD-3` sample ID, 22 asterisks on a read error) answered with `RSP^K11` then `OML^O33` (no work: `ORC-1` = DC, `SPM-11` = U). `SPM-2` = `<barcode>&BARCODE` (up to 22 characters); controls: `SPM-2` = `<control>&CONTROL`, `SPM-11` = Q. **The Host Code set per test replaces the ACN in `OBR-4`, `OBX-3` and in the orders**, so Natija maps the host codes. `OBX-8` H/L/N plus 99ROC alarms; `OBX-18` the module. Supplemental rows with `OBX-3.4` = `S_OTHER` (calibration ID, QC state…) are kept as comments, not results. A host trace can be printed on the analyzer (last 20 days).
 
-**How Natija reads it:** `SPM-2.1` specimen ID (fallback `SAC-3`); `SPM-11 = Q` marks a control; OBX segments after an OBR are results (`OBX-3.1` code, `OBX-5` value with NM, SN and CE/CWE handled, `OBX-6.1` unit, `OBX-8` flags, `OBX-11` status, `OBX-19` or `OBX-14` time); OBX directly under SPM are specimen observations (kept as comments); `TCD-2` dilution. Query: `QPD-3` container ID. Reply: `RSP^K11` with `QAK-2 = OK/NF`, then `OML^O33` with PID (sex and birth date only), SPM, SAC and ORC/TQ1/OBR per test (`TQ1-9 = S` for STAT).
+### Roche cobas e 411 — ASTM (V)
 
-**To confirm before L1:** IHE profile IDs and query name Roche expects (we send `LAB-27/28/29`), whether `SPM-2` or `SAC-3` is authoritative, which OBX segments besides the result the analyzer adds (they would land in review as unknown codes until mapped), calibrator/QC `SPM-11` values, `MSH-3..6` values, reruns and corrected results (`OBX-11 = C`), and whether PID-5 may stay empty.
+Roche Host Interface Manual v2.2. RS-232C only (D-SUB9, left side), 9600 8N1 recommended, half duplex, 15 m maximum. Protocol type Elecsys (recommended) or cobas. `H.11` = `TSREQ^REAL` (query; never for controls), `TSDWN^REPLY` (our answer), `RSUPL^REAL` (results). `O.3` sample ID (QC: control name^lot; barcode error: `@<seq>`), `O.4` = seq^carrier^position^^sample type^container, `O.12` = Q for controls. `R.3` = `^^^code^dilution^…`; `R.4` value with `<`/`>`; qualitative results as `1|0|-1^COI`. Host test codes are mandatory for results to upload.
 
-### Roche cobas e 411 — ASTM E1381 / E1394
+### Sysmex XN-350 (XN-L) — ASTM (L)
 
-**Verified (manufacturer manual):** RS-232, DB-9, 9600 8N1 recommended. ASTM E1381 low level: ENQ/ACK establishment, frames of at most 240 characters including the frame number, ETB/ETX, two-hex-digit checksum (sum of FN through ETX/ETB modulo 256), CR LF, EOT; 15-second timeouts, 6 retries; the instrument wins line contention. ASTM E1394 records H, P, O, R, C, Q, L. Test ID `^^^ACN^dilution`. Result flags L/H/N/A. QC results are transmitted. Specimen ID at most 22 characters. Real-time host query (Q record) and batch download.
+XN-L General Information (Sysmex) confirms RS-232C and LAN host ports. Field layout from integrators' drivers built on the Sysmex XN-L ASTM specification and real XN-350 traces: `H.5` like `XN-350^00-27^15735^^^^AW618382`; **`O.4` = rack^position^sample no^attribute** (sample number right-justified with spaces; attribute B = barcode); `O.12` = Q for QC; **`R.3` = `^^^^WBC^1`** (parameter, dilution); `R.4` may have leading spaces, `----` = error; IP messages (e.g. `Blasts/Abn_Lympho?`) arrive as extra R records (they reach review until mapped or ignored); histograms and scattergrams come as PNG file references. The XN-350 has no internal barcode reader: use a hand scanner for host queries.
 
-**How Natija reads it:** `H.11` describes the message (`RSUPL^REAL` results, `TSREQ^REAL` query, `TSDWN^REPLY` our answer); `O.3` specimen ID; `O.4` sequence^rack^position^^sample type^container; `O.12 = Q` marks QC; `R.3` component 4 = ACN, component 5 = dilution; `R.4` value, `R.5` unit, `R.7` flag, `R.9` status, `R.13` time. Query: `Q.3` component 2 = specimen ID. Our answer echoes the position components and sends `O.26 = Q` (orders) or `Y` (no order). We send at most 239 text characters per frame, valid whether or not the frame number counts toward the 240.
+### Sysmex CA-660 — not built yet (V, ASTM layout L)
 
-**To confirm before L1:** the exact `H.11` texts and the component layout of `O.4` and `Q.3` for the installed software version, ACN codes per assay, how reruns and automatic dilutions are flagged, how QC lots are identified in the control specimen ID, the cable (straight or null-modem) and the e 411 host-interface settings (query timeout, batch vs real-time).
+CA-600 series instructions for use: RS-232C only; Settings → I/O Setting → Host Computer: 600–9600 baud, 7/8 bits, parity, Class A (one-way, factory) or **Class B** (ACK/NAK, needed for inquiry), format **CA1000 / CA500 / ASTM**. The analyzer only sends when CTS and DSR are asserted. CA1000 text: STX…ETX frames up to 255 bytes, record "D" result / "R" inquiry / "S" order, sample class U routine, E STAT, C QC; rack(4) position(2) sample ID(15) source; each result a 9-character block (3-digit code + 5-digit value without decimal point + flag), the code's last digit giving the kind (1 seconds, 2 % or concentration, 3 ratio, 4 INR: 041 PT seconds, 044 PT INR). To build: a CA1000 parser (preferred, fully described) or ASTM once its host specification is in hand.
 
-### Sysmex XN-L / XN (XN-550) — ASTM E1381 / E1394
+### Boditech ichroma III — no specification (U)
 
-**Likely (secondary sources):** ASTM E1381/E1394 over LAN, where the analyzer connects to the host (agent `tcp_server`), or over RS-232. Host query. Sends histograms and scattergrams. Universal test ID like `^^^^WBC^1`.
+Boditech publishes no LIS interface specification for the ichroma III (nor the ichroma II). The only public hint is an ichroma II trace in an integrator's simulator: HL7 v2.6 `OUL^R24` over MLLP. The demo uses an **invented** line format (`ICHROMA-DEMO|…`) so it can show the analyzer; it is not Boditech's format. Before going live: ask Boditech for the interface document, then capture real traffic (the Lab Agent journals every byte) and build the dialect. Results must keep the value, unit, qualitative text and COI (e.g. "Positive (+) 3.03 COI").
 
-**How Natija reads it:** `O.4` component 3 = sample number (component 4 `B` = read from a barcode), falling back to `O.3`; `R.3` component 5 = parameter (WBC, NEUT#, …), component 6 = dilution; graph references (scattergram, histogram) are kept apart and never treated as results; `O.12 = Q` marks QC (standard E1394 action code, to confirm); query `Q.3` component 3.
+### Boule Medonic M32 — HL7 export (V; segments U)
 
-**Unknown / to confirm:** the Sysmex host-interface specification itself; whether graphs are file references or inline data; how IP messages (flags such as "Leukocytosis") and research parameters are sent — sent as R records they would reach review as unknown codes; QC file transmission; sample number padding.
+Boule M32 user manual (software 2.3.7, covers M32B/M/C/S): 1 LAN port, USB ports. "The analyzer only communicates via a network using HL7 protocol, using a port that you specify"; Setup → Advanced Setup → Communication Setup → Export Target (HL7 over LAN, set up by Boule service; HL7 or XML over USB; USB-to-RS232 with Serial Setup), Auto Export with or without histograms, "Send with Ack" (1–5 tries, 1–30 s). Results only. Natija reads it as a generic HL7 `ORU^R01` (sample ID `OBR-3`, code `OBX-3.1`); the exact segments must be confirmed from captured traffic. 3-part parameters MID and GRA have no analytes in the starter catalog: add them if the lab reports them.
 
-### Mindray BS-430 — HL7 v2.3.1 (or ASTM)
+### Mindray CL-2600i — HL7 v2.3.1 (L)
 
-**Likely (secondary sources):** HL7 v2.3.1 over MLLP: results `ORU^R01` / `ACK^R01`; query `QRY^Q02` → `QCK^Q02`, then `DSR^Q03` / `ACK^Q03`. ASTM E1394 is offered too. The analyzer connects to the host.
+Mindray "Chemiluminescence Immunoassay Analyzer Host Interface Manual" V1.0 (whole CL family; confirm for the CL-2600i, launched 2024). TCP/IP, HL7 v2.3.1 or ASTM E1394-97, MLLP, ASCII. The analyzer is the **client**: it connects to the LIS IP and port. `ORU^R01` → `ACK^R01` (resent up to 3 times without ACK); `QRY^Q02` → `QCK^Q02` + `DSR^Q03` (DSP lines) → `ACK^Q03`. `MSH-16` 0 patient, 2 QC; `OBR-2` barcode, `OBR-3` sample number; **`OBX-3` channel number** (set per test), `OBX-4` test name, `OBX-5` value (if −0x0fffffff use `OBX-9`, qualitative); `OBX-17` = 1 rerun.
 
-**How Natija reads it:** `OBR-2` sample barcode (fallback `OBR-3`); `OBX-3` test number and `OBX-4` test name — Natija maps on the name, falling back to the number; `OBX-5` value, `OBX-6` unit, `OBX-7` range, `OBX-8` flag, `OBX-14` time; `MSH-16 = 2` marks QC. Query: `QRD-8` barcode. Our answer: `QCK^Q02` (`QAK-2 = OK/NF`) and `DSR^Q03` with DSP lines (21 barcode, 24 STAT, 26 sample type, 29 onward the tests).
+### Mindray BS-430 — HL7 v2.3.1 (L)
 
-**Unknown / to confirm:** a BS-430 host-interface manual has not been seen. Every field position above, the DSP line numbers, the `MSH-16` result-type convention, the character set, and which protocol the installed unit is set to need confirming.
+BS-430 is Mindray's only "430" (BS-410/450/460/470 family). Same HL7 v2.3.1 message set as the CL family. Integrators disagree on its TCP role (one driver listens and the BS-430 connects; another describes the BS-430 as server): read it on the analyzer's LIS screen and pick the Lab Agent transport to match. `OBR-2` barcode, `OBX-4` test name, `OBX-5` value.
 
-### Medica EasyStat / EasyBloodGas — printout text
+### Medica EasyBloodGas — printout (V) / LIS records (L)
 
-**Verified:** RS-232 at 2400 baud, 8N1, through Medica's cable. The analyzer sends its **printout** as plain ASCII, with no framing and no acknowledgement, results only ("not ASTM or LIS enabled"). Staff key the sample ID on the analyzer.
+Medica technical report 1.3.004 (2007): output is the printout as plain ASCII over RS-232, "not ASTM or LIS enabled", 2400 8N1, Medica cable P/N 6537 (9-pin) or 6518 (25-pin), one-way. Newer units with Medica's LIS interface (manual 009883-901R1, 2015) send H/P/O/R/L records at 2400 8N1 on a standard DB9 cable. Connect a terminal at 2400 8N1 first to see which this unit sends.
 
-**How Natija reads it (layout assumed):** the agent ends a printout after an idle gap (default 2.5 s, `textIdleMs`) or a form feed. The parser looks for a sample ID line (`Sample ID:`, `ID#`, `Patient ID:` as fallback), a date and time in several formats, and analyte lines such as `pH 7.412` or `pCO2 39.5 mmHg` with an optional H/L flag; temperature and barometric lines are kept as comments.
+## The Lab Agent
 
-**Limits:** no acknowledgement means no retransmission and no way to prove a printout is complete; text cut off by a dropped connection is stored as incomplete for review. Typing errors in the sample ID land in review as unknown samples. No host query. **To confirm:** a real printout capture for each print option (patient ID, operator, calculated values, temperature correction, QC printouts) and the firmware version.
+A Node.js service on a Windows PC in the lab (`apps/agent`, install notes in `apps/agent/README.md`): TCP server or client, or a COM port; journal before ACK; uploads to the lab server; answers host queries from a local worklist cache refreshed every 5 s; status page on `http://127.0.0.1:7300/status`. With a lab server, the agent can run on the server PC itself (analyzers on the network) or on a PC near the serial analyzers.
 
-### Boditech ichroma III — no specification
+## Simulators
 
-**Unknown:** Boditech publishes no host-interface specification for the ichroma III. So that the demo covers all six analyzers, the simulator and parser use an **invented** line format, `ICHROMA-DEMO|<sampleId>|<test>|<value>|<unit>|<time>`. It is not Boditech's protocol and must never be described as such. A real integration needs the vendor's interface document (or captured traffic and written permission), after which the dialect is replaced.
+`POST /api/v1/instruments/:id/simulate` (the **Simulator** tab on an instrument) and `apps/simulator` produce realistic traffic for every model through the real link layer, with faults (`duplicate`, `bad_checksum`, `unknown_code`, `unknown_sample`, and in the CLI `drop-mid-message`, `late-ack`). Everything simulated is labelled as such.
 
-## Questions for each lab and distributor
+## Sources
 
-1. **Identity:** exact model, software version, serial number; is the LIS/host interface option licensed and enabled?
-2. **Documentation:** the host-interface manual for that model *and software version*; who at the distributor can answer protocol questions.
-3. **Physical link:** port type (DB-9, RJ-45), cable (straight or null-modem, length), serial settings, IP addressing, who configures the analyzer side (vendor engineer visit?), is a serial device server acceptable?
-4. **Protocol:** ASTM or HL7 mode; unidirectional or bidirectional; real-time query or batch download; query timeout on the analyzer; character set; specimen ID length and barcode symbology.
-5. **Content:** test code list (application codes, parameter names), units configured, flags sent, how reruns, dilutions, QC and calibration results are transmitted, what happens when the host does not answer a query.
-6. **Operations:** samples per day, STAT handling, maintenance windows, who keys sample IDs on results-only analyzers.
-7. **Validation:** permission and time for a bench test (L2), test samples and controls, who signs off L3.
+- cobas pure Host Interface Manual v2.1; cobas e 411 Host Interface Manual v2.2 (Roche).
+- Sysmex XN-L General Information; senaite.astm Sysmex XN driver; OpenELIS Sysmex XN field mapping; LabXpert XN setup guide.
+- Sysmex CA-600 series instructions for use.
+- Boule Medonic M32 user manual (35771-10).
+- Mindray CL host interface manual text (integrator repository hmislk/MindrayCL1000i); HISMalawi BS-430 driver; Aakvatech HL7 listener notes.
+- Medica technical report 1.3.004; Medica LIS interface manual 009883-901R1.
 
 ## Where the code is
 
 | Area | Files |
 | --- | --- |
-| Link layers and dialects | `packages/protocols/src/`: `astm.ts`, `astm-link.ts`, `hl7.ts`, `medica.ts`, `ichroma.ts`, `normalize.ts`, `session.ts`, `exchange.ts` |
+| Link layers and dialects | `packages/protocols/src/`: `astm.ts`, `astm-link.ts`, `hl7.ts`, `medica.ts`, `ichroma.ts`, `normalize.ts`, `session.ts`, `exchange.ts`, `profiles.ts` |
 | Simulated traffic | `packages/protocols/src/simulate.ts`, `apps/api/src/modules/instruments/simulate.ts`, `apps/simulator/` |
 | Ingest | `apps/api/src/services/ingest.ts` |
 | API | `apps/api/src/modules/{instruments,agents,agent-api,integration,qc}/` |
-| Request/response shapes | `packages/contracts/src/instruments.ts`, agent wire types in `packages/protocols/src/agent-api.ts` |
 | Lab Agent | `apps/agent/` |
-| Tests | `packages/protocols/src/*.test.ts` (`pnpm vitest run packages/protocols`) |
+| Tests | `packages/protocols/src/*.test.ts`, `apps/api/test/instruments.test.ts` |

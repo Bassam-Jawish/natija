@@ -7,3 +7,6 @@ export * from './arabic';
 export * from './formula';
 export * from './status';
 export * from './qc';
+export * from './license';
+export * from './license-key';
+export * from './micro';

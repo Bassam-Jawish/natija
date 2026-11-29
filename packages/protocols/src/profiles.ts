@@ -8,7 +8,18 @@
  * The ichroma III profile uses an invented format because Boditech publishes no specification.
  */
 
-export type InstrumentModel = 'cobas_pure' | 'cobas_e411' | 'sysmex_xn' | 'ichroma3' | 'mindray_bs430' | 'medica_easystat';
+export type InstrumentModel =
+  | 'cobas_pure'
+  | 'cobas_e411'
+  | 'sysmex_xn'
+  | 'ichroma3'
+  | 'mindray_bs430'
+  | 'mindray_cl2600i'
+  | 'boule_m32'
+  | 'medica_easystat';
+
+/** Mindray analyzers share one HL7 v2.3.1 interface (ORU^R01, QRY^Q02 / DSR^Q03). */
+export const MINDRAY_MODELS: ReadonlySet<InstrumentModel> = new Set(['mindray_bs430', 'mindray_cl2600i']);
 export type ProtocolFamily = 'hl7' | 'astm' | 'medica_text' | 'ichroma_invented';
 
 export type ProfileTest = {
@@ -50,7 +61,7 @@ export type InstrumentProfile = {
 export const PROFILES: Record<InstrumentModel, InstrumentProfile> = {
   sysmex_xn: {
     model: 'sysmex_xn',
-    name: 'Sysmex XN-550',
+    name: 'Sysmex XN-L (XN-350 / XN-550)',
     manufacturer: 'Sysmex',
     protocol: 'astm',
     transport: 'tcp_server',
@@ -58,7 +69,7 @@ export const PROFILES: Record<InstrumentModel, InstrumentProfile> = {
     bidirectional: true,
     department: 'HEM',
     confidence: 'L',
-    note: 'XN-L series: ASTM E1381/E1394 over LAN (analyzer connects to the host) or RS-232. Record layout follows the ASTM standard; exact Sysmex fields need the XN ASTM host specification.',
+    note: 'XN-L series (XN-350/450/550): "XN-L series ASTM" (E1381-02/E1394-97). LAN with the analyzer as TCP client (Natija/agent listens), or RS-232C 9600 8N1 via null modem. Host query by sample number. O-4 = rack^position^sample no^attribute (sample no right-justified with spaces); R-3 = ^^^^PARAM^1; graphs come as PNG file references.',
     tests: [
       { code: 'WBC', analyte: 'WBC', unit: '10*3/uL', decimals: 2, normal: [4.5, 10.5], abnormal: [12, 18], critical: [1.2, 42] },
       { code: 'RBC', analyte: 'RBC', unit: '10*6/uL', decimals: 2, normal: [4.3, 5.6], abnormal: [3.2, 3.8] },
@@ -119,6 +130,56 @@ export const PROFILES: Record<InstrumentModel, InstrumentProfile> = {
       { code: 'LDH', analyte: 'LDH', unit: 'U/L', decimals: 0, normal: [140, 220], abnormal: [320, 620] },
     ],
   },
+  mindray_cl2600i: {
+    model: 'mindray_cl2600i',
+    name: 'Mindray CL-2600i',
+    manufacturer: 'Mindray',
+    protocol: 'hl7',
+    transport: 'tcp_server',
+    defaultPort: 9107,
+    bidirectional: true,
+    department: 'IMM',
+    confidence: 'L',
+    note: 'Chemiluminescence immunoassay. Mindray CL host interface: HL7 v2.3.1 over MLLP (or ASTM E1394), the analyzer connects to the LIS IP and port as a TCP client. ORU^R01 results (MSH-16 2 = QC), QRY^Q02 / DSR^Q03 queries. OBX-3 is the channel number set per test on the analyzer, OBX-4 the test name; Natija maps on the name, then the number.',
+    tests: [
+      { code: 'TSH', analyte: 'TSH', unit: 'uIU/mL', decimals: 3, normal: [0.6, 3.8], abnormal: [7.5, 18] },
+      { code: 'FT4', analyte: 'FT4', unit: 'ng/dL', decimals: 2, normal: [1.0, 1.6], abnormal: [0.5, 0.8] },
+      { code: 'FT3', analyte: 'FT3', unit: 'pg/mL', decimals: 2, normal: [2.4, 4.0], abnormal: [5.2, 8.5] },
+      { code: '25-OH VD', analyte: 'VITD', unit: 'ng/mL', decimals: 1, normal: [31, 70], abnormal: [8, 18] },
+      { code: 'VB12', analyte: 'B12', unit: 'pg/mL', decimals: 0, normal: [250, 800], abnormal: [110, 180] },
+      { code: 'FERR', analyte: 'FERR', unit: 'ng/mL', decimals: 1, normal: [30, 250], abnormal: [4, 10] },
+      { code: 'TPSA', analyte: 'PSA', unit: 'ng/mL', decimals: 2, normal: [0.3, 2.8], abnormal: [6, 14] },
+      { code: 'PRL', analyte: 'PRL', unit: 'ng/mL', decimals: 1, normal: [5, 20], abnormal: [45, 120] },
+      { code: 'INS', analyte: 'INS', unit: 'uIU/mL', decimals: 1, normal: [3, 18], abnormal: [28, 60] },
+      { code: 'HCG', analyte: 'BHCG', unit: 'mIU/mL', decimals: 1, normal: [0.5, 4], abnormal: [800, 30000] },
+    ],
+  },
+  boule_m32: {
+    model: 'boule_m32',
+    name: 'Boule Medonic M32',
+    manufacturer: 'Boule',
+    protocol: 'hl7',
+    transport: 'tcp_server',
+    defaultPort: 9108,
+    bidirectional: false,
+    department: 'HEM',
+    confidence: 'L',
+    note: '3-part haematology. Per the M32 user manual (SW 2.3.x) it exports results only, as HL7 over its LAN port (port set at install, "Send with Ack" option) or HL7/XML over USB or a USB-to-RS232 adapter. The HL7 segments are not public: confirm with Boule service and capture traffic before L1. MID and GRA (3-part) need their own analytes.',
+    tests: [
+      { code: 'WBC', analyte: 'WBC', unit: '10^9/L', decimals: 1, normal: [4.5, 10.5], abnormal: [12, 18], critical: [1.2, 42] },
+      { code: 'RBC', analyte: 'RBC', unit: '10^12/L', decimals: 2, normal: [4.3, 5.6], abnormal: [3.2, 3.8] },
+      { code: 'HGB', analyte: 'HGB', unit: 'g/dL', decimals: 1, normal: [12.5, 16.5], abnormal: [9.2, 10.8], critical: [5.9, 21.5] },
+      { code: 'HCT', analyte: 'HCT', unit: '%', decimals: 1, normal: [37, 49], abnormal: [29, 33] },
+      { code: 'MCV', analyte: 'MCV', unit: 'fL', decimals: 1, normal: [82, 96], abnormal: [66, 74] },
+      { code: 'MCH', analyte: 'MCH', unit: 'pg', decimals: 1, normal: [27.5, 32.5], abnormal: [20, 24] },
+      { code: 'MCHC', analyte: 'MCHC', unit: 'g/dL', decimals: 1, normal: [32.2, 35.5], abnormal: [29, 31] },
+      { code: 'RDWR', analyte: 'RDW', unit: '%', decimals: 1, normal: [11.8, 14.2], abnormal: [16, 21] },
+      { code: 'PLT', analyte: 'PLT', unit: '10^9/L', decimals: 0, normal: [170, 380], abnormal: [95, 135], critical: [22, 1150] },
+      { code: 'MPV', analyte: 'MPV', unit: 'fL', decimals: 1, normal: [8.2, 11.0], abnormal: [12, 13.5] },
+      { code: 'LYM%', analyte: 'LYMPH%', unit: '%', decimals: 1, normal: [22, 40], abnormal: [10, 16] },
+      { code: 'LYM', analyte: 'LYMPH#', unit: '10^9/L', decimals: 2, normal: [1.2, 3.4], abnormal: [0.5, 0.8] },
+    ],
+  },
   cobas_pure: {
     model: 'cobas_pure',
     name: 'Roche cobas pure',
@@ -129,7 +190,7 @@ export const PROFILES: Record<InstrumentModel, InstrumentProfile> = {
     bidirectional: true,
     department: 'CHEM',
     confidence: 'V',
-    note: 'c 303 / e 402 / ISE. HL7 v2.5 over MLLP, UTF-8, IHE LAW message set (OUL^R22 results, QBP^Q11/RSP^K11 queries, OML^O33 orders); client or server, default port 54000. Codes here are example host codes.',
+    note: 'c 303 / e 402 / ISE. HL7 v2.5.1 over MLLP, UTF-8, IHE LAW (OUL^R22 results, QBP^Q11/RSP^K11 queries, OML^O33 orders). Communication tab: CU role client or server, default port 54000. The Host Code set per test replaces the ACN in OBX-3, so map Natija to the host codes. Supplemental OBX rows (OBX-3.4 S_OTHER) are kept as comments.',
     tests: [
       { code: 'GLUC3', analyte: 'GLU', unit: 'mg/dL', decimals: 0, normal: [74, 99], abnormal: [130, 260], critical: [35, 540] },
       { code: 'CREJ2', analyte: 'CREA', unit: 'mg/dL', decimals: 2, normal: [0.65, 1.1], abnormal: [1.7, 3.6] },

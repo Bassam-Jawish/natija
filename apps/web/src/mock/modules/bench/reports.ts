@@ -147,6 +147,7 @@ export function buildReportSnapshot(
       previous: pv ? { value: pv.value, at: pv.at.toISOString() } : null,
       comment: row.r.comment,
       amended: row.r.amended,
+      ...(row.r.culture ? { culture: row.r.culture } : {}),
     });
     if (row.r.validatedBy && row.r.validatedAt) {
       const at = validators.get(row.r.validatedBy);

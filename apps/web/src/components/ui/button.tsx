@@ -5,11 +5,11 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-[color,background-color,border-color,box-shadow,transform,filter] duration-150 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        primary: 'bg-accent text-accent-ink shadow-sm hover:bg-accent-hover',
+        primary: 'bg-gradient-to-b from-accent to-accent-hover text-accent-ink shadow-sm shadow-accent/25 hover:shadow-md hover:shadow-accent/30 hover:brightness-110',
         secondary: 'border border-line-strong bg-surface text-ink hover:bg-sunken',
         ghost: 'text-ink-2 hover:bg-sunken hover:text-ink',
         subtle: 'bg-accent-soft text-accent hover:brightness-95',

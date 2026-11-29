@@ -27,7 +27,11 @@
     "test:watch": "vitest",
     "build": "pnpm --filter @natija/web run build",
     "build:offline": "pnpm --filter @natija/web run build:offline",
-    "start": "node scripts/start.mjs"
+    "start": "node scripts/start.mjs",
+    "lab-server": "node scripts/lab-server.mjs",
+    "license:keygen": "tsx scripts/license.ts keygen",
+    "license:issue": "tsx scripts/license.ts issue",
+    "license:inspect": "tsx scripts/license.ts inspect"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

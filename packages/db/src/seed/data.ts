@@ -6,4 +6,5 @@
 export * from './catalog-data';
 export * from './labs-data';
 export * from './demo-data';
+export * from './micro-data';
 export { seedLab, INSTRUMENT_CODES, type LabSeed } from './seed-lab';

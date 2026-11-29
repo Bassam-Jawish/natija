@@ -5,6 +5,8 @@ import { registerBench } from './bench';
 import { registerFinance } from './finance';
 import { registerFrontDesk } from './frontdesk';
 import { registerInstruments } from './instruments';
+import { registerLicense } from './license';
+import { registerMicro } from './micro';
 import { registerBilling } from './shared/billing';
 
 let registered = false;
@@ -19,4 +21,6 @@ export function registerAll(): void {
   registerInstruments();
   registerAdmin();
   registerFinance();
+  registerMicro();
+  registerLicense();
 }

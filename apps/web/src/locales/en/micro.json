@@ -1,0 +1,164 @@
+{
+  "page": {
+    "title": "Microbiology",
+    "description": "Cultures waiting for a result. Open one to enter growth, colony count and the antibiotic sensitivity.",
+    "tabs": {
+      "pending": "To do",
+      "resulted": "Entered",
+      "all": "All"
+    },
+    "search": "Patient, order or tube…",
+    "cols": {
+      "patient": "Patient",
+      "order": "Order",
+      "test": "Culture",
+      "waiting": "Waiting",
+      "status": "Status",
+      "summary": "Result"
+    },
+    "open": "Open culture",
+    "empty": "No cultures here",
+    "emptyHint": "Cultures appear here once their sample is received."
+  },
+  "lists": {
+    "title": "Microbiology lists",
+    "description": "Antibiotics with their breakpoints, bacteria and culture specimens used on the culture form.",
+    "tabs": {
+      "antibiotics": "Antibiotics",
+      "organisms": "Bacteria",
+      "specimens": "Specimens"
+    },
+    "warning": "Starting values from published CLSI M100 tables. Breakpoints change between editions and by organism: your microbiologist must check each row against the edition the lab follows before reporting patients.",
+    "search": "Search…",
+    "add": {
+      "antibiotic": "Add antibiotic",
+      "organism": "Add bacteria",
+      "specimen": "Add specimen"
+    },
+    "edit": {
+      "antibiotic": "Edit antibiotic",
+      "organism": "Edit bacteria",
+      "specimen": "Edit specimen"
+    },
+    "deleteConfirm": "Delete {{name}}? Saved cultures keep their own copy.",
+    "deleted": "Deleted",
+    "saved": "Saved",
+    "inactive": "Inactive",
+    "urineOnly": "Urine only",
+    "antibiotic": {
+      "name": "Antibiotic (generic name)",
+      "code": "Symbol",
+      "class": "Class",
+      "trade": "Trade names",
+      "tradeHint": "The brand names doctors prescribe by, separated by commas.",
+      "disk": "Disk content",
+      "group": "Applies to",
+      "r": "Resistant if zone ≤ (mm)",
+      "s": "Sensitive if zone ≥ (mm)",
+      "rShort": "R ≤",
+      "sShort": "S ≥",
+      "between": "Between the two limits: intermediate (I).",
+      "standard": "Source",
+      "urine": "Report for urine isolates only",
+      "active": "In use",
+      "sort": "Order"
+    },
+    "organism": {
+      "name": "Name (scientific)",
+      "nameAr": "Arabic name (optional)",
+      "code": "Code",
+      "gram": "Type",
+      "group": "Breakpoint group",
+      "groupHint": "Decides which antibiotic rows and limits the culture form offers.",
+      "uses": "Cultures",
+      "active": "In use",
+      "sort": "Order"
+    },
+    "specimen": {
+      "nameEn": "Name (English)",
+      "nameAr": "Name (Arabic)",
+      "code": "Code",
+      "active": "In use",
+      "sort": "Order"
+    }
+  },
+  "groups": {
+    "all": "All organisms",
+    "enterobacterales": "Enterobacterales (E. coli, Klebsiella…)",
+    "staphylococcus": "Staphylococci",
+    "streptococcus": "Streptococci",
+    "enterococcus": "Enterococci",
+    "pseudomonas": "Pseudomonas",
+    "acinetobacter": "Acinetobacter",
+    "haemophilus": "Haemophilus",
+    "fungi": "Fungi (Candida)",
+    "other": "Other"
+  },
+  "gram": {
+    "negative": "Gram-negative",
+    "positive": "Gram-positive",
+    "fungus": "Fungus",
+    "other": "Other"
+  },
+  "sir": {
+    "S": "Sensitive",
+    "I": "Intermediate",
+    "R": "Resistant"
+  },
+  "outcome": {
+    "pending": "In progress",
+    "no_growth": "No growth",
+    "growth": "Growth",
+    "normal_flora": "Normal flora",
+    "contaminated": "Contaminated"
+  },
+  "culture": {
+    "title": "Culture & sensitivity",
+    "specimen": "Specimen",
+    "specimenPlaceholder": "Choose the specimen",
+    "outcome": "Result",
+    "incubation": "Incubation",
+    "incubationPlaceholder": "e.g. 48 hours",
+    "organism": "Growth of",
+    "organismPlaceholder": "Choose the organism",
+    "organismN": "Organism {{n}}",
+    "addOrganism": "Another organism",
+    "removeOrganism": "Remove",
+    "colonyCount": "Colony count",
+    "colonyPlaceholder": "e.g. > 10^5 CFU/mL",
+    "note": "Note on this organism",
+    "agents": "Antimicrobial agents",
+    "showAll": "Show all antibiotics",
+    "showGroup": "Only this organism's antibiotics",
+    "tested": "{{count}} tested",
+    "zone": "Zone (mm)",
+    "result": "Result",
+    "trade": "Trade names",
+    "autoHint": "S, I or R is read from the zone. Click a letter to choose it by hand (for agents read without a zone).",
+    "manual": "Chosen by hand",
+    "remarks": "Remarks",
+    "remarksPlaceholder": "e.g. ESBL producer. Repeat culture after treatment.",
+    "printRemarks": "Print the remarks",
+    "printTrade": "Print trade names",
+    "save": "Save culture",
+    "saved": "Culture saved",
+    "locked": "This culture is validated. Change it with an amendment.",
+    "noOrganism": "Choose the organism that grew.",
+    "breakpointNote": "Limits shown are this lab's list. Check them with your microbiologist.",
+    "noAgents": "No antibiotics for this group. Show all antibiotics, or add them in Settings, Microbiology."
+  },
+  "report": {
+    "specimen": "Specimen",
+    "growth": "Growth of",
+    "colonyCount": "Colony count",
+    "agent": "Antimicrobial agent",
+    "zone": "Zone (mm)",
+    "interpretation": "Interpretation",
+    "trade": "Trade names",
+    "sensitive": "Sensitive",
+    "intermediate": "Intermediate",
+    "resistant": "Resistant",
+    "remarks": "Remarks",
+    "incubation": "Incubation"
+  }
+}

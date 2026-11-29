@@ -7,6 +7,7 @@ import { useFormat } from '@/lib/format';
 import { useBi, useLang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Badge, Button, DateRangePicker, Field, Input, toast, useErrorMessage, type DateRange } from '@/components/ui';
+import { copyToClipboard } from '@/lib/lan';
 
 /* ------------------------------------------------------------------ errors */
 
@@ -299,12 +300,7 @@ export function useTabParam<T extends string>(allowed: readonly T[], fallback: T
 
 /** Copy text to the clipboard; resolves false when the browser refuses. */
 export async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
+  return copyToClipboard(text);
 }
 
 /** For confirm dialogs: wait for the mutation, but let its own onError (toast) report failures. */

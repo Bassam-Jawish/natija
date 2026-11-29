@@ -112,7 +112,7 @@ export default async function authRoutes(app: FastifyInstance) {
       reply.setCookie(SESSION_COOKIE, token, {
         httpOnly: true,
         sameSite: 'lax',
-        secure: config.isProd,
+        secure: config.https,
         path: '/',
         maxAge: config.sessionHours * 3600,
       });

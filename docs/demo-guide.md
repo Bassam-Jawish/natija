@@ -4,9 +4,9 @@ Everything in the demo is fictional. Start it with `pnpm dev` (or open the offli
 
 | Lab code | Who to sign in as | Shows |
 | --- | --- | --- |
-| `yasmin` (Damascus) | `reception`, `tech`, `tech.hem`, `doctor`, `accountant`, `manager`, `owner` | The full workflow, all six simulated analyzers, two branches |
-| `orontes` (Hama) | same usernames | A second lab with its own staff, prices and four analyzers |
-| `citadel` (Aleppo) | same usernames | A third lab, three analyzers |
+| `yasmin` (Damascus) | `reception`, `tech`, `tech.hem`, `doctor`, `accountant`, `manager`, `owner` | The full workflow, all eight simulated analyzers, two branches, a **perpetual** license |
+| `orontes` (Hama) | same usernames | A second lab with its own staff, prices and four analyzers; its subscription **ends in 9 days** (warning banner) |
+| `citadel` (Aleppo) | same usernames | A third lab, three analyzers; its subscription **ended 4 days ago** (lock screen: make a demo key and activate it) |
 
 Tip: in mock mode each browser keeps its own copy of the data, so to be two people at once (reception and the lab doctor), sign out and in within the same window. With the real backend (`pnpm dev:full`), two browser profiles share the data and live updates move between them.
 
@@ -38,6 +38,20 @@ The first start in a browser replays about a month of work in each lab ([apps/we
 - **Analyzer traffic:** about half of the last two days' single chemistry and immunoassay results went through the simulated links, so they show up under *Messages*. Every other result was applied the way the link applies it, without the wire traffic. Panels whose values must agree with each other (CBC, bilirubins, proteins, lipids, PT/INR, blood gas) always use the seed's coherent values, because the simulator draws each value on its own.
 
 **Reset demo data** in the user menu creates the data again, which also moves "today" to the current time (with the real backend: `pnpm seed:demo`).
+
+## Scenario 0 — license and subscription
+
+1. Sign in to **Citadel** as `owner`: the lock screen says the subscription ended. Press **Make a 1-year demo key**, then **Activate key**: the workspace opens and the sidebar shows the days left.
+2. Sign in to **Orontes** as `owner`: a yellow banner warns that the subscription ends in 9 days. **Enter key** opens **Settings → License** with the days-left ring, the key history and the form.
+3. Sign in to Citadel as `reception` while it is locked: staff can't enter keys and are told to call the owner.
+4. A real key from `pnpm license:issue --lab yasmin --years 1` also works here (the demo trusts real keys too).
+
+## Scenario 1b — culture & sensitivity
+
+1. Sign in to **Yasmin** as `tech`, open **Laboratory → Microbiology**: urine cultures waiting for a result.
+2. **Open culture**: the specimen is already set. Choose **Growth**, pick *Escherichia coli*, keep "> 10^5 CFU/mL", type zone diameters (e.g. Ampicillin 10, Amoxicillin-clavulanate 16, Ceftriaxone 25): each becomes R, I or S from the lab's breakpoints. Click a letter to choose it by hand. Save.
+3. Verify and validate as usual; the printed report shows the specimen, the organism, the colony count and the antibiotics (sensitive first, then intermediate, then resistant) with trade names.
+4. **Settings → Microbiology** holds the antibiotics (symbol, trade names, R ≤ / S ≥ per organism group), bacteria and specimens. **Settings → Normal ranges** lists every test with its ranges by sex and age.
 
 ## Scenario 1 — a patient from the desk to the report
 

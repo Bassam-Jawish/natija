@@ -28,6 +28,9 @@ import finance from './finance/routes';
 import analytics from './analytics/routes';
 import auditRoutes from './audit/routes';
 import outbox from './outbox/routes';
+import system from './system/routes';
+import license from './license/routes';
+import micro from './micro/routes';
 
 /** Every API module and its URL prefix under /api/v1. */
 export const modules: Array<{ prefix: string; plugin: FastifyPluginAsync }> = [
@@ -56,4 +59,7 @@ export const modules: Array<{ prefix: string; plugin: FastifyPluginAsync }> = [
   { prefix: '/analytics', plugin: analytics },
   { prefix: '/audit', plugin: auditRoutes },
   { prefix: '/outbox', plugin: outbox },
+  { prefix: '/system', plugin: system },
+  { prefix: '/license', plugin: license },
+  { prefix: '/micro', plugin: micro },
 ];

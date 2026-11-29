@@ -7,3 +7,5 @@ export * from './frontdesk';
 export * from './bench';
 export * from './instruments';
 export * from './admin';
+export * from './system';
+export * from './micro';

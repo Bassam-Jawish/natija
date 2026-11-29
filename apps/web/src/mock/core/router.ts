@@ -26,6 +26,13 @@ type Route = { method: string; segments: string[]; opts: RouteOptions; handler: 
 
 const routes: Route[] = [];
 
+/** Runs before every signed-in route, inside the lab's context (the license gate). Throw to refuse. */
+type Guard = (req: MockRequest) => void;
+let guard: Guard | null = null;
+export function setGuard(fn: Guard): void {
+  guard = fn;
+}
+
 /** Register a route, e.g. route('GET', '/patients/:id', { perm: 'patients.read' }, (req) => …). */
 export function route(method: string, path: string, opts: RouteOptions | Handler, handler?: Handler): void {
   const h = typeof opts === 'function' ? opts : handler!;
@@ -90,7 +97,10 @@ export async function dispatch(method: string, url: string, body: unknown, auth:
         if (!needed.some((p) => auth.permissions.has(p))) throw forbidden('permission', `Needs ${needed.join(' or ')}`);
       }
     }
-    const run = () => r.handler(req);
+    const run = () => {
+      if (!r.opts.public && guard) guard(req);
+      return r.handler(req);
+    };
     const result = auth
       ? await withContext({ labId: auth.labId, userId: auth.userId, actorName: auth.user.fullNameEn, auth }, async () => await run())
       : await run();

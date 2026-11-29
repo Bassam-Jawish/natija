@@ -15,10 +15,10 @@
   --c-faint: #8a93a3;
   --c-line: #dde1e8;
   --c-line-strong: #c3c9d4;
-  --c-accent: #2347b0;
-  --c-accent-hover: #1c3a93;
+  --c-accent: #3355d6;
+  --c-accent-hover: #2843b5;
   --c-accent-ink: #ffffff;
-  --c-accent-soft: #e7edfb;
+  --c-accent-soft: #e8eeff;
   --c-ok: #1b7748;
   --c-ok-soft: #e2f3e9;
   --c-warn: #8a5800;
@@ -30,8 +30,27 @@
   --c-violet: #6b4fbf;
   --c-violet-soft: #eeeafb;
   --c-brand: #2347b0;
-  --c-focus: #2347b0;
+  --c-focus: #3355d6;
+  /* One colour per area of the app (sidebar groups, page icons, tiles). Each has a soft tint. */
+  --c-hue-indigo: #5b5bf0;
+  --c-hue-indigo-2: #8b5cf6;
+  --c-hue-sky: #0ea5e9;
+  --c-hue-sky-2: #2563eb;
+  --c-hue-violet: #8b5cf6;
+  --c-hue-violet-2: #d946ef;
+  --c-hue-rose: #f43f5e;
+  --c-hue-rose-2: #f97316;
+  --c-hue-teal: #14b8a6;
+  --c-hue-teal-2: #0891b2;
+  --c-hue-emerald: #10b981;
+  --c-hue-emerald-2: #059669;
+  --c-hue-amber: #f59e0b;
+  --c-hue-amber-2: #ef4444;
+  --c-hue-slate: #64748b;
+  --c-hue-slate-2: #334155;
   --shadow-pop: 0 10px 30px -12px rgb(17 24 39 / 0.25), 0 2px 6px -2px rgb(17 24 39 / 0.08);
+  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.04), 0 1px 1px rgb(17 24 39 / 0.03);
+  --shadow-lift: 0 14px 28px -14px rgb(30 41 82 / 0.28), 0 4px 10px -4px rgb(30 41 82 / 0.1);
   color-scheme: light;
 }
 
@@ -61,7 +80,25 @@
   --c-violet: #b4a1ff;
   --c-violet-soft: #221a3d;
   --c-focus: #8aa8ff;
+  --c-hue-indigo: #818cf8;
+  --c-hue-indigo-2: #a78bfa;
+  --c-hue-sky: #38bdf8;
+  --c-hue-sky-2: #60a5fa;
+  --c-hue-violet: #a78bfa;
+  --c-hue-violet-2: #e879f9;
+  --c-hue-rose: #fb7185;
+  --c-hue-rose-2: #fb923c;
+  --c-hue-teal: #2dd4bf;
+  --c-hue-teal-2: #22d3ee;
+  --c-hue-emerald: #34d399;
+  --c-hue-emerald-2: #10b981;
+  --c-hue-amber: #fbbf24;
+  --c-hue-amber-2: #f87171;
+  --c-hue-slate: #94a3b8;
+  --c-hue-slate-2: #64748b;
   --shadow-pop: 0 12px 32px -12px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-lift: 0 16px 30px -14px rgb(0 0 0 / 0.7), 0 4px 10px -4px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
 
@@ -108,7 +145,68 @@
   --color-cap-white: #e5e7eb;
 
   --shadow-pop: var(--shadow-pop);
-  --radius-card: 0.75rem;
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+  --radius-card: 0.875rem;
+
+  /* Motion. Every animation is switched off for people who ask for reduced motion (see base). */
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-page-in: nt-page-in 0.38s var(--ease-out-soft) both;
+  --animate-rise: nt-rise 0.5s var(--ease-out-soft) both;
+  --animate-pop-in: nt-pop-in 0.22s var(--ease-out-soft) both;
+  --animate-fade-in: nt-fade-in 0.2s ease-out both;
+  --animate-slide-from-end: nt-slide-from-end 0.3s var(--ease-out-soft) both;
+  --animate-slide-from-start: nt-slide-from-start 0.3s var(--ease-out-soft) both;
+  --animate-shimmer: nt-shimmer 1.6s linear infinite;
+  --animate-float: nt-float 14s ease-in-out infinite;
+  --animate-ping-soft: nt-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-gradient: nt-gradient 12s ease infinite;
+  --animate-wiggle: nt-wiggle 0.6s ease-in-out both;
+
+  @keyframes nt-page-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes nt-rise {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes nt-pop-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes nt-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes nt-slide-from-end {
+    from { transform: translateX(100%); }
+    to { transform: none; }
+  }
+  @keyframes nt-slide-from-start {
+    from { transform: translateX(-100%); }
+    to { transform: none; }
+  }
+  @keyframes nt-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  @keyframes nt-float {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(24px, -30px, 0) scale(1.08); }
+  }
+  @keyframes nt-ping {
+    75%, 100% { transform: scale(2.4); opacity: 0; }
+  }
+  @keyframes nt-gradient {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  @keyframes nt-wiggle {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-8deg); }
+    75% { transform: rotate(8deg); }
+  }
 }
 
 @layer base {
@@ -146,9 +244,70 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* Children enter one after another (dashboards, tiles, lists). */
+.nt-stagger > * {
+  animation: var(--animate-rise);
+}
+.nt-stagger > :nth-child(2) { animation-delay: 40ms; }
+.nt-stagger > :nth-child(3) { animation-delay: 80ms; }
+.nt-stagger > :nth-child(4) { animation-delay: 120ms; }
+.nt-stagger > :nth-child(5) { animation-delay: 160ms; }
+.nt-stagger > :nth-child(6) { animation-delay: 200ms; }
+.nt-stagger > :nth-child(7) { animation-delay: 240ms; }
+.nt-stagger > :nth-child(8) { animation-delay: 280ms; }
+.nt-stagger > :nth-child(9) { animation-delay: 320ms; }
+.nt-stagger > :nth-child(10) { animation-delay: 360ms; }
+.nt-stagger > :nth-child(11) { animation-delay: 400ms; }
+.nt-stagger > :nth-child(n + 12) { animation-delay: 440ms; }
+
+/* Gradient tile for an area colour: class "nt-hue" plus data-hue="sky|violet|…". */
+.nt-hue {
+  --h1: var(--c-hue-indigo);
+  --h2: var(--c-hue-indigo-2);
+  background-image: linear-gradient(135deg, var(--h1), var(--h2));
+  color: #fff;
+}
+[data-hue='indigo'] { --h1: var(--c-hue-indigo); --h2: var(--c-hue-indigo-2); }
+[data-hue='sky'] { --h1: var(--c-hue-sky); --h2: var(--c-hue-sky-2); }
+[data-hue='violet'] { --h1: var(--c-hue-violet); --h2: var(--c-hue-violet-2); }
+[data-hue='rose'] { --h1: var(--c-hue-rose); --h2: var(--c-hue-rose-2); }
+[data-hue='teal'] { --h1: var(--c-hue-teal); --h2: var(--c-hue-teal-2); }
+[data-hue='emerald'] { --h1: var(--c-hue-emerald); --h2: var(--c-hue-emerald-2); }
+[data-hue='amber'] { --h1: var(--c-hue-amber); --h2: var(--c-hue-amber-2); }
+[data-hue='slate'] { --h1: var(--c-hue-slate); --h2: var(--c-hue-slate-2); }
+/* Soft tint and text in the area colour (active nav item, chips). */
+.nt-hue-soft {
+  background-color: color-mix(in oklab, var(--h1, var(--c-accent)) 13%, transparent);
+  color: color-mix(in oklab, var(--h1, var(--c-accent)) 80%, var(--c-ink));
+}
+.nt-hue-text {
+  color: color-mix(in oklab, var(--h1, var(--c-accent)) 85%, var(--c-ink));
+}
+.nt-hue-bar {
+  background-image: linear-gradient(180deg, var(--h1, var(--c-accent)), var(--h2, var(--c-accent)));
+}
+
+/* Skeleton shimmer. */
+.nt-shimmer {
+  background-image: linear-gradient(90deg, var(--c-sunken) 0%, color-mix(in oklab, var(--c-sunken) 55%, var(--c-surface)) 50%, var(--c-sunken) 100%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Card that lifts a little under the pointer. */
+.nt-lift {
+  transition: transform 0.2s var(--ease-out-soft), box-shadow 0.2s var(--ease-out-soft), border-color 0.2s;
+}
+.nt-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
 }
 
 /* Print: hide app chrome; print pages use their own layout. */

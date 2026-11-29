@@ -5,18 +5,18 @@ import type { AnalyticsDashboard } from '@natija/contracts';
 import { useAuth } from '@/lib/auth';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Card } from '@/components/ui';
+import { Card, CountUp } from '@/components/ui';
 
-type Stage = { key: keyof AnalyticsDashboard['wip']; icon: LucideIcon; to: string; perms: string[] };
+type Stage = { key: keyof AnalyticsDashboard['wip']; icon: LucideIcon; to: string; perms: string[]; hue: string };
 
 const STAGES: Stage[] = [
-  { key: 'toCollect', icon: Syringe, to: '/collection', perms: ['samples.collect'] },
-  { key: 'toReceive', icon: TestTubes, to: '/samples', perms: ['samples.receive'] },
-  { key: 'inAnalysis', icon: FlaskConical, to: '/worklists', perms: ['results.enter'] },
-  { key: 'toVerify', icon: Microscope, to: '/worklists', perms: ['results.verify', 'results.enter'] },
-  { key: 'toValidate', icon: ShieldCheck, to: '/validation', perms: ['results.validate'] },
-  { key: 'toRelease', icon: FileCheck2, to: '/validation', perms: ['results.validate'] },
-  { key: 'toDeliver', icon: Send, to: '/delivery', perms: ['reports.deliver'] },
+  { key: 'toCollect', icon: Syringe, to: '/collection', perms: ['samples.collect'], hue: 'sky' },
+  { key: 'toReceive', icon: TestTubes, to: '/samples', perms: ['samples.receive'], hue: 'teal' },
+  { key: 'inAnalysis', icon: FlaskConical, to: '/worklists', perms: ['results.enter'], hue: 'violet' },
+  { key: 'toVerify', icon: Microscope, to: '/worklists', perms: ['results.verify', 'results.enter'], hue: 'indigo' },
+  { key: 'toValidate', icon: ShieldCheck, to: '/validation', perms: ['results.validate'], hue: 'amber' },
+  { key: 'toRelease', icon: FileCheck2, to: '/validation', perms: ['results.validate'], hue: 'emerald' },
+  { key: 'toDeliver', icon: Send, to: '/delivery', perms: ['reports.deliver'], hue: 'rose' },
 ];
 
 /** Work in progress right now, stage by stage, each linking to the page that clears it. */
@@ -34,16 +34,21 @@ export function Pipeline({ wip }: { wip: AnalyticsDashboard['wip'] }) {
           const allowed = can(...s.perms);
           const body = (
             <div
+              data-hue={s.hue}
               className={cn(
-                'relative flex h-full flex-col gap-1.5 px-4 py-3.5 transition-colors',
+                'group relative flex h-full flex-col gap-1.5 px-4 py-3.5 transition-colors',
                 allowed && 'hover:bg-sunken/60',
               )}
             >
               <div className="flex items-center gap-2 text-[12.5px] font-medium text-muted">
-                <Icon className="size-4 shrink-0" />
+                <span className="nt-hue grid size-6 shrink-0 place-items-center rounded-lg transition-transform duration-300 group-hover:scale-110">
+                  <Icon className="size-3.5" />
+                </span>
                 <span className="truncate">{t(`dashboard.pipeline.${s.key}`)}</span>
               </div>
-              <div className={cn('text-[24px] leading-tight font-semibold tracking-tight', value ? 'text-ink' : 'text-faint')}>{f.number(value)}</div>
+              <div className={cn('text-[24px] leading-tight font-semibold tracking-tight tabular', value ? 'nt-hue-text' : 'text-faint')}>
+                <CountUp value={value} format={(n) => f.number(Math.round(n))} />
+              </div>
               <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted">
                 {t(`dashboard.pipeline.${s.key}Unit`)}
                 {value > 0 && value === busiest && s.key !== 'toDeliver' ? (

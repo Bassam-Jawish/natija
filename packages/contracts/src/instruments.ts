@@ -11,7 +11,7 @@ import { isoDate, pageQuery, uuid } from './common';
 
 /* ================================================================== enums */
 
-export const INSTRUMENT_MODELS = ['cobas_pure', 'cobas_e411', 'sysmex_xn', 'ichroma3', 'mindray_bs430', 'medica_easystat', 'other'] as const;
+export const INSTRUMENT_MODELS = ['cobas_pure', 'cobas_e411', 'sysmex_xn', 'ichroma3', 'mindray_bs430', 'mindray_cl2600i', 'boule_m32', 'medica_easystat', 'other'] as const;
 export type InstrumentModelId = (typeof INSTRUMENT_MODELS)[number];
 
 export const INSTRUMENT_PROTOCOLS = ['hl7', 'astm', 'medica_text', 'ichroma_invented'] as const;
