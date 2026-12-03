@@ -9,6 +9,7 @@ import { useNow } from '@/lib/hooks';
 import { useBi } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Badge, FlagChip, StatusChip, Tooltip, TubeIcon, useErrorMessage } from '@/components/ui';
+import { ConditionChips } from '@/features/frontdesk/components/IdCardScan';
 
 const LRI = String.fromCharCode(0x2066);
 const PDI = String.fromCharCode(0x2069);
@@ -60,7 +61,20 @@ export function SexAge({ patient }: { patient: Pick<BenchPatient, 'sex' | 'birth
   );
 }
 
-export function PatientCell({ patient, orderId, accession, className }: { patient: BenchPatient; orderId?: string; accession?: string; className?: string }) {
+export function PatientCell({
+  patient,
+  orderId,
+  accession,
+  className,
+  conditions,
+}: {
+  patient: BenchPatient;
+  orderId?: string;
+  accession?: string;
+  className?: string;
+  /** Show the conditions ticked at registration under the name. */
+  conditions?: boolean;
+}) {
   const bi = useBi();
   const name = bi(patient, 'fullName');
   return (
@@ -78,6 +92,7 @@ export function PatientCell({ patient, orderId, accession, className }: { patien
         <SexAge patient={patient} />
         <span className="ltr-num font-mono">{accession ?? patient.mrn}</span>
       </div>
+      {conditions ? <ConditionChips conditions={patient.conditions} className="mt-1" /> : null}
     </div>
   );
 }

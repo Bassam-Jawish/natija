@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { useFormat } from '@/lib/format';
 import { useBi, useLang } from '@/lib/i18n';
 import { usePrintWhenReady } from '@/lib/print';
-import { Button, QrCode, Spinner } from '@/components/ui';
+import { Button, QrCode, Segmented, Spinner } from '@/components/ui';
 import { fd, keys } from '../api';
 import { FdErrorState, LinkButton } from '../components/shared';
 
@@ -25,7 +26,11 @@ const CSS = `
 @media print { html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; } .receipt-wrap { padding: 0; } }
 `;
 
-/** 80 mm receipt: lab, invoice, lines, totals and payments, the order number and the patient's access code with a QR to the results page. */
+/**
+ * 80 mm receipt: lab, invoice, lines, totals and payments, the order number and the patient's
+ * access code with a QR to the results page. The concise style (lab setting, or chosen for one
+ * print) lists the tests without any amount.
+ */
 export default function ReceiptPrint() {
   const { orderId = '' } = useParams<{ orderId: string }>();
   const { t } = useTranslation('frontdesk');
@@ -35,6 +40,7 @@ export default function ReceiptPrint() {
   const lang = useLang();
   const q = useQuery({ queryKey: keys.receipt(orderId), queryFn: () => fd.receipt(orderId), enabled: !!orderId });
   usePrintWhenReady(!!q.data);
+  const [override, setOverride] = useState<'detailed' | 'concise' | null>(null);
 
   if (q.isLoading) {
     return (
@@ -45,6 +51,7 @@ export default function ReceiptPrint() {
   }
   if (q.error || !q.data) return <FdErrorState error={q.error} onRetry={() => q.refetch()} />;
   const { lab, order, patient, doctor, invoice } = q.data;
+  const concise = (override ?? q.data.style) === 'concise';
   const resultsUrl = `${window.location.origin}/r?lab=${encodeURIComponent(lab.code)}&order=${encodeURIComponent(order.accession)}`;
   const patientName = lang === 'en' && patient.fullNameEn ? patient.fullNameEn : patient.fullNameAr;
   const methods = new Map<string, number>();
@@ -62,7 +69,18 @@ export default function ReceiptPrint() {
           {t('print.backToOrder')}
         </LinkButton>
         <span className="text-[13.5px] text-ink">{t('print.receiptTitle', { accession: order.accession })}</span>
-        <Button variant="primary" size="sm" className="ms-auto" onClick={() => window.print()}>
+        <span className="ms-auto">
+          <Segmented
+            size="sm"
+            value={concise ? 'concise' : 'detailed'}
+            onChange={(v) => setOverride(v)}
+            options={[
+              { value: 'detailed', label: t('receipt.styleDetailed') },
+              { value: 'concise', label: t('receipt.styleConcise') },
+            ]}
+          />
+        </span>
+        <Button variant="primary" size="sm" onClick={() => window.print()}>
           <Printer />
           {t('common:actions.print')}
         </Button>
@@ -78,8 +96,8 @@ export default function ReceiptPrint() {
           </div>
           <hr />
           <div className="row" style={{ fontWeight: 700 }}>
-            <span>{t('receipt.title')}</span>
-            {invoice ? <span className="num mono">{invoice.number}</span> : null}
+            <span>{concise ? t('receipt.conciseTitle') : t('receipt.title')}</span>
+            {invoice && !concise ? <span className="num mono">{invoice.number}</span> : null}
           </div>
           <div className="row">
             <span>{t('receipt.date')}</span>
@@ -112,46 +130,52 @@ export default function ReceiptPrint() {
                         </span>{' '}
                         {l.nameAr ? bi(l) : l.description}
                       </td>
-                      <td className="num" style={{ textAlign: 'end' }}>
-                        {f.money(l.price)}
-                      </td>
+                      {concise ? null : (
+                        <td className="num" style={{ textAlign: 'end' }}>
+                          {f.money(l.price)}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <hr />
-              <div className="row">
-                <span>{t('billing.subtotal')}</span>
-                <span className="num">{f.money(invoice.subtotal)}</span>
-              </div>
-              {invoice.discountTotal ? (
-                <div className="row">
-                  <span>{t('billing.discounts')}</span>
-                  <span className="num">−{f.money(invoice.discountTotal)}</span>
-                </div>
-              ) : null}
-              {invoice.insurerTotal ? (
-                <div className="row">
-                  <span>{bi(invoice.payer)}</span>
-                  <span className="num">−{f.money(invoice.insurerTotal)}</span>
-                </div>
-              ) : null}
-              <div className="row" style={{ fontWeight: 700, fontSize: '10pt' }}>
-                <span>{t('billing.patientTotal')}</span>
-                <span className="num">{f.money(invoice.patientTotal)}</span>
-              </div>
-              {[...methods.entries()].map(([label, amount]) => (
-                <div className="row" key={label}>
-                  <span>
-                    {t('billing.paid')} · {label}
-                  </span>
-                  <span className="num">{f.money(amount)}</span>
-                </div>
-              ))}
-              <div className="row" style={{ fontWeight: 700 }}>
-                <span>{invoice.balance < 0 ? t('billing.refundDue') : t('billing.balance')}</span>
-                <span className="num">{f.money(Math.abs(invoice.balance))}</span>
-              </div>
+              {concise ? null : (
+                <>
+                  <hr />
+                  <div className="row">
+                    <span>{t('billing.subtotal')}</span>
+                    <span className="num">{f.money(invoice.subtotal)}</span>
+                  </div>
+                  {invoice.discountTotal ? (
+                    <div className="row">
+                      <span>{t('billing.discounts')}</span>
+                      <span className="num">−{f.money(invoice.discountTotal)}</span>
+                    </div>
+                  ) : null}
+                  {invoice.insurerTotal ? (
+                    <div className="row">
+                      <span>{bi(invoice.payer)}</span>
+                      <span className="num">−{f.money(invoice.insurerTotal)}</span>
+                    </div>
+                  ) : null}
+                  <div className="row" style={{ fontWeight: 700, fontSize: '10pt' }}>
+                    <span>{t('billing.patientTotal')}</span>
+                    <span className="num">{f.money(invoice.patientTotal)}</span>
+                  </div>
+                  {[...methods.entries()].map(([label, amount]) => (
+                    <div className="row" key={label}>
+                      <span>
+                        {t('billing.paid')} · {label}
+                      </span>
+                      <span className="num">{f.money(amount)}</span>
+                    </div>
+                  ))}
+                  <div className="row" style={{ fontWeight: 700 }}>
+                    <span>{invoice.balance < 0 ? t('billing.refundDue') : t('billing.balance')}</span>
+                    <span className="num">{f.money(Math.abs(invoice.balance))}</span>
+                  </div>
+                </>
+              )}
             </>
           ) : null}
           <hr />

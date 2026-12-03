@@ -46,14 +46,14 @@ export async function resolveRange(from?: string, to?: string): Promise<Range> {
   return { from: f, to: t, start: start.toISOString(), end: end.toISOString(), tz: lab.timezone };
 }
 
-const inRange = (col: string, r: Range) => sql.raw(`${col} >= '${r.start}'::timestamptz and ${col} < '${r.end}'::timestamptz`);
+export const inRange = (col: string, r: Range) => sql.raw(`${col} >= '${r.start}'::timestamptz and ${col} < '${r.end}'::timestamptz`);
 
 /* ================================================================== turnaround */
 
 type TatRow = {
   test_id: string;
   department_id: string;
-  tat_hours: number;
+  tat_minutes: number;
   collected_at: Date | null;
   received_at: Date;
   first_entered: Date | null;
@@ -64,7 +64,7 @@ type TatRow = {
 };
 
 /** Order lines validated in the range, with receipt → validation minutes. */
-async function tatRows(r: Range): Promise<TatRow[]> {
+export async function tatRows(r: Range): Promise<TatRow[]> {
   const rows = await rowsOf<TatRow>(sql`
     with v as (
       select r.order_item_id, max(r.validated_at) as validated_at, min(r.entered_at) as first_entered, max(r.entered_at) as last_entered
@@ -73,7 +73,7 @@ async function tatRows(r: Range): Promise<TatRow[]> {
       group by r.order_item_id
       having max(r.validated_at) >= ${r.start}::timestamptz
     )
-    select oi.test_id, te.department_id, te.tat_hours, s.collected_at, s.received_at, v.first_entered, v.last_entered, v.validated_at,
+    select oi.test_id, te.department_id, te.tat_minutes, s.collected_at, s.received_at, v.first_entered, v.last_entered, v.validated_at,
       extract(epoch from (v.validated_at - s.received_at)) / 60.0 as minutes,
       to_char((v.validated_at at time zone ${r.tz})::date, 'YYYY-MM-DD') as day
     from v
@@ -91,7 +91,7 @@ async function tatRows(r: Range): Promise<TatRow[]> {
     last_entered: date(x.last_entered),
     validated_at: date(x.validated_at)!,
     minutes: Number(x.minutes),
-    tat_hours: Number(x.tat_hours),
+    tat_minutes: Number(x.tat_minutes),
   }));
 }
 
@@ -105,13 +105,13 @@ function percentile(sorted: number[], p: number): number | null {
 const round1 = (v: number | null) => (v === null ? null : Math.round(v * 10) / 10);
 const minutesBetween = (a: Date | null, b: Date | null) => (a && b ? (b.getTime() - a.getTime()) / 60_000 : null);
 
-function tatStats(rows: Array<{ minutes: number; tat_hours: number }>): AnalyticsTatStats {
+export function tatStats(rows: Array<{ minutes: number; tat_minutes: number }>): AnalyticsTatStats {
   const m = rows.map((r) => r.minutes).sort((a, b) => a - b);
   return {
     count: m.length,
     median: round1(percentile(m, 0.5)),
     p90: round1(percentile(m, 0.9)),
-    onTimePct: m.length ? round1((100 * rows.filter((r) => r.minutes <= r.tat_hours * 60).length) / m.length) : null,
+    onTimePct: m.length ? round1((100 * rows.filter((r) => r.minutes <= r.tat_minutes).length) / m.length) : null,
   };
 }
 
@@ -132,7 +132,7 @@ function groupBy<T, K>(rows: T[], key: (r: T) => K): Map<K, T[]> {
 }
 
 type DeptRow = { id: string; code: string; name_ar: string; name_en: string; sort_order: number };
-type TestRow = { id: string; code: string; name_ar: string; name_en: string; tat_hours: number };
+type TestRow = { id: string; code: string; name_ar: string; name_en: string; tat_minutes: number };
 
 async function departmentsMap() {
   const rows = await rowsOf<DeptRow>(sql`select id, code, name_ar, name_en, sort_order from departments order by sort_order, code`);
@@ -144,7 +144,7 @@ export async function tatReport(r: Range): Promise<AnalyticsTat> {
   const deps = await departmentsMap();
   const testIds = [...new Set(rows.map((x) => x.test_id))];
   const testRows = testIds.length
-    ? await rowsOf<TestRow>(sql`select id, code, name_ar, name_en, tat_hours from tests where id in (${sql.join(testIds.map((id) => sql`${id}::uuid`), sql`, `)})`)
+    ? await rowsOf<TestRow>(sql`select id, code, name_ar, name_en, tat_minutes from tests where id in (${sql.join(testIds.map((id) => sql`${id}::uuid`), sql`, `)})`)
     : [];
   const testInfo = new Map(testRows.map((t) => [t.id, t]));
   const overall = tatStats(rows);
@@ -159,7 +159,7 @@ export async function tatReport(r: Range): Promise<AnalyticsTat> {
   const byTest = [...groupBy(rows, (x) => x.test_id)]
     .map(([id, list]) => {
       const t = testInfo.get(id);
-      return { testId: id, code: t?.code ?? '', nameAr: t?.name_ar ?? '', nameEn: t?.name_en ?? '', tatHours: Number(t?.tat_hours ?? 0), ...tatStats(list) };
+      return { testId: id, code: t?.code ?? '', nameAr: t?.name_ar ?? '', nameEn: t?.name_en ?? '', tatMinutes: Number(t?.tat_minutes ?? 0), ...tatStats(list) };
     })
     .sort((a, b) => b.count - a.count)
     .slice(0, 40);
@@ -247,10 +247,10 @@ export async function dashboard(r: Range, showMoney: boolean): Promise<Analytics
   const overdueWhere = sql`o.status in ('registered', 'collected', 'in_progress', 'partial')
       and oi.status in ('received', 'in_analysis', 'resulted', 'verified')
       and s.received_at is not null
-      and s.received_at + make_interval(hours => te.tat_hours) < now()`;
+      and s.received_at + make_interval(mins => te.tat_minutes) < now()`;
   const overdueRows = await rowsOf<Record<string, unknown>>(sql`
     select oi.id, o.id as order_id, o.accession, o.priority, p.full_name_ar, p.full_name_en, te.code, te.name_ar, te.name_en, oi.status,
-      s.received_at + make_interval(hours => te.tat_hours) as due_at
+      s.received_at + make_interval(mins => te.tat_minutes) as due_at
     from order_items oi join orders o on o.id = oi.order_id join tests te on te.id = oi.test_id
     join patients p on p.id = o.patient_id join samples s on s.id = oi.sample_id
     where ${overdueWhere}

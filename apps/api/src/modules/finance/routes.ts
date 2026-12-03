@@ -15,7 +15,9 @@ import {
 import { parse } from '../../lib/http';
 import { getLab } from '../../lib/lab';
 import { buildWorkbook, L, sendWorkbook } from '../analytics/excel';
+import { profitReport } from './profit';
 import * as svc from './service';
+import { resolveRange } from '../analytics/service';
 
 const uuid = z.string().uuid();
 
@@ -140,6 +142,11 @@ export default async function financeRoutes(app: FastifyInstance) {
   app.delete('/expenses/:id', expensesPerm, async (req) => svc.deleteExpense(id(req)));
 
   /* ---------------------------------------------------------------- summary */
+
+  app.get('/profit', read, async (req) => {
+    const q = parse(adminRangeQuery, req.query);
+    return profitReport(await resolveRange(q.from, q.to));
+  });
 
   app.get('/summary', read, async (req) => {
     const q = parse(adminRangeQuery, req.query);

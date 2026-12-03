@@ -288,7 +288,22 @@ export type PatientDraft = {
   nationalId?: string;
   address?: string;
   notes?: string;
+  conditions?: string[];
 };
+
+/** Condition boxes ticked at registration, read from the history written on the record. */
+const CONDITION_WORDS: Array<readonly [word: string, condition: string]> = [
+  ['سكري', 'diabetes'],
+  ['ضغط', 'hypertension'],
+  ['شحوم', 'dyslipidemia'],
+  ['كلوي', 'kidney_disease'],
+  ['درق', 'thyroid'],
+  ['قلبي', 'heart_disease'],
+  ['رجفان', 'heart_disease'],
+  ['وارفارين', 'anticoagulant'],
+];
+/** Conditions that come with a profile whatever the notes say. */
+const PROFILE_CONDITIONS: Partial<Record<Profile, string[]>> = { anemia: ['anemia'], liver: ['liver_disease'], pregnancy: ['pregnancy'] };
 
 export type SimPatient = {
   key: number;
@@ -350,6 +365,9 @@ export function makePatient(rng: Rng, key: number, profile: Profile, city: strin
   if (ageYears >= 18 && rng.chance(0.25)) draft.nationalId = `0${pad(rng.int(0, 9_999_999_999), 10)}`;
   if (rng.chance(0.6)) draft.address = `${area.cityAr} - ${rng.pick(area.areas)}`;
   if (spec.historyAr && rng.chance(0.75)) draft.notes = rng.pick(spec.historyAr);
+  const conditions = new Set(PROFILE_CONDITIONS[profile] ?? []);
+  for (const [word, condition] of CONDITION_WORDS) if (draft.notes?.includes(word)) conditions.add(condition);
+  if (conditions.size) draft.conditions = [...conditions];
 
   const payerCode = profile === 'premarital' || profile === 'icu' ? 'PUBLIC' : rng.weighted(PAYER_WEIGHTS);
   const traits = new Map<string, string | number | boolean>();

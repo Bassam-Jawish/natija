@@ -16,6 +16,23 @@ export const PRIORITIES = ['routine', 'urgent', 'stat'] as const;
 export const DELIVERY_CHANNELS = ['print', 'whatsapp', 'sms', 'email'] as const;
 export const ORDER_STATUSES = ['registered', 'collected', 'in_progress', 'partial', 'completed', 'delivered', 'cancelled'] as const;
 export const ATTACHMENT_KINDS = ['referral', 'id', 'previous_result', 'other'] as const;
+/** Common conditions ticked beside the medical history at registration. */
+export const PATIENT_CONDITIONS = [
+  'diabetes',
+  'hypertension',
+  'heart_disease',
+  'dyslipidemia',
+  'kidney_disease',
+  'liver_disease',
+  'thyroid',
+  'anemia',
+  'asthma',
+  'anticoagulant',
+  'pregnancy',
+  'cancer',
+  'autoimmune',
+  'smoker',
+] as const;
 
 export type Sex = (typeof SEXES)[number];
 export type ContactPref = (typeof CONTACT_PREFS)[number];
@@ -25,6 +42,7 @@ export type Priority = (typeof PRIORITIES)[number];
 export type DeliveryChannel = (typeof DELIVERY_CHANNELS)[number];
 export type OrderStatusValue = (typeof ORDER_STATUSES)[number];
 export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number];
+export type PatientCondition = (typeof PATIENT_CONDITIONS)[number];
 export type InvoiceStatusValue = 'open' | 'partial' | 'paid' | 'void';
 
 /* ================================================================== helpers */
@@ -72,6 +90,8 @@ const patientFields = {
   address: optText(300),
   /** Relevant medical history and clinical notes. */
   notes: optText(2000),
+  /** Common conditions ticked beside the medical history. */
+  conditions: z.array(z.enum(PATIENT_CONDITIONS)).max(PATIENT_CONDITIONS.length).default([]),
 };
 
 export const patientCreateInput = z
@@ -148,6 +168,7 @@ export type PatientDetail = PatientSummary & {
   nationalId: string | null;
   address: string | null;
   notes: string | null;
+  conditions: PatientCondition[];
   createdAt: string;
   updatedAt: string;
   createdBy: { id: string; fullNameAr: string; fullNameEn: string } | null;
@@ -302,6 +323,10 @@ export type FormTest = {
   code: string;
   nameAr: string;
   nameEn: string;
+  /** Label abbreviation. */
+  shortName: string | null;
+  /** Other names and abbreviations to search with. */
+  aliases: string[];
   departmentId: string;
   sampleTypeId: string;
   sampleTypeCode: string;
@@ -315,7 +340,8 @@ export type FormTest = {
   units: number;
   fixedPrice: number | null;
   isFavorite: boolean;
-  tatHours: number;
+  /** Turnaround target in minutes. */
+  tatMinutes: number;
   separateTube: boolean;
   isExternal: boolean;
   analyteCodes: string[];
@@ -483,7 +509,8 @@ export type OrderItemRow = {
   price: number;
   discount: number;
   isExternal: boolean;
-  tatHours: number;
+  /** Turnaround target in minutes. */
+  tatMinutes: number;
   /** When the result is expected (order time + turnaround). */
   dueAt: string;
   cancelledAt: string | null;
@@ -599,7 +626,7 @@ export type OrderDetail = {
   deliveredAt: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
-  patient: PatientSummary & { contactPref: ContactPref; notes: string | null };
+  patient: PatientSummary & { contactPref: ContactPref; notes: string | null; conditions: PatientCondition[] };
   payer: { id: string; code: string; nameAr: string; nameEn: string; kind: string; patientSharePct: number; onAccount: boolean };
   doctor: { id: string; nameAr: string; nameEn: string | null; clinic: string | null; phone: string | null } | null;
   branch: { id: string; nameAr: string; nameEn: string } | null;
@@ -637,6 +664,8 @@ export type ActivityEntry = {
 };
 
 export type OrderLabels = {
+  /** The lab's label setting: tube identifier and short test names, or the barcode only. */
+  style: 'detailed' | 'compact';
   order: { id: string; accession: string; dailyNo: number; createdAt: string; priority: Priority; status: OrderStatusValue };
   patient: { fullNameAr: string; fullNameEn: string | null; shortNameAr: string; shortNameEn: string | null; sex: Sex; birthDate: string };
   labels: Array<{
@@ -650,11 +679,15 @@ export type OrderLabels = {
     capColor: string;
     sampleTypeCode: string;
     testCodes: string[];
+    /** Label abbreviations of the tube's tests (the code when a test has none). */
+    testShortNames: string[];
     labelPrintedAt: string | null;
   }>;
 };
 
 export type OrderReceipt = {
+  /** The lab's receipt setting: with prices (detailed) or the test list only (concise). */
+  style: 'detailed' | 'concise';
   lab: {
     code: string;
     nameAr: string;

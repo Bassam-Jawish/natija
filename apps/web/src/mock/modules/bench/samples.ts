@@ -261,6 +261,7 @@ export function getBenchMeta(myDepartmentIds: string[]): BenchMeta {
       requireCollectionStep: lab.settings.requireCollectionStep === true,
       segregationOfDuties: lab.settings.segregationOfDuties === true,
       reportLanguage: (lab.settings.reportLanguage ?? 'bilingual') as ReportLanguage,
+      requireFinalValidation: lab.settings.requireFinalValidation !== false,
     },
   };
 }

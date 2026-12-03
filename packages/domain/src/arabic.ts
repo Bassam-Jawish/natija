@@ -86,18 +86,38 @@ export type DuplicateCandidate = {
   phone?: string | null;
 };
 
+function tokenSimilarity(x: string | undefined, y: string | undefined): number {
+  if (!x || !y) return 0;
+  return 1 - levenshtein(x, y) / Math.max(x.length, y.length);
+}
+
+/**
+ * True when both names have the same first name and the same family name (allowing a spelling
+ * slip), whatever comes between: "محمد الأحمد" and "محمد خالد الأحمد" are the same person as far
+ * as the desk can tell from a first and a last name.
+ */
+export function sameFirstAndLastName(a: string, b: string): boolean {
+  const ta = tokens(a);
+  const tb = tokens(b);
+  if (ta.length < 2 || tb.length < 2) return false;
+  return tokenSimilarity(ta[0], tb[0]) >= 0.8 && tokenSimilarity(ta[ta.length - 1], tb[tb.length - 1]) >= 0.8;
+}
+
 /** Score how likely two records are the same person, with human-readable reasons. */
 export function duplicateScore(a: DuplicateCandidate, b: DuplicateCandidate): { score: number; reasons: string[] } {
   const reasons: string[] = [];
   let score = 0;
-  const sim = nameSimilarity(a.fullNameAr, b.fullNameAr);
+  const sim = Math.max(nameSimilarity(a.fullNameAr, b.fullNameAr), sameFirstAndLastName(a.fullNameAr, b.fullNameAr) ? 0.92 : 0);
   if (sim >= 0.6) {
     score += sim * 60;
     reasons.push('name');
   }
-  if (a.birthDate.slice(0, 4) === b.birthDate.slice(0, 4)) {
+  if (a.birthDate && b.birthDate && a.birthDate.slice(0, 4) === b.birthDate.slice(0, 4)) {
     score += a.birthDate === b.birthDate ? 25 : 15;
     reasons.push('birth');
+  } else if (a.birthDate && b.birthDate && Math.abs(Number(a.birthDate.slice(0, 4)) - Number(b.birthDate.slice(0, 4))) > 2) {
+    // A birth year far from the record's makes a same-name record a different person (a relative).
+    score -= 20;
   }
   if (a.sex === b.sex) score += 5;
   else score -= 30;
@@ -108,4 +128,27 @@ export function duplicateScore(a: DuplicateCandidate, b: DuplicateCandidate): { 
     reasons.push('phone');
   }
   return { score: Math.max(0, Math.min(100, Math.round(score))), reasons };
+}
+
+/**
+ * How well a test matches what was typed at reception, best first: 5 exact code or short name,
+ * 4 exact other name (alias), 3 code or short name starting with it, 2 an alias containing it,
+ * 1 every word found in the names, codes or aliases, 0 no match. Arabic is compared without
+ * hamza and taa marbuta differences.
+ */
+export function testMatchRank(
+  test: { code: string; shortName?: string | null; aliases?: readonly string[] | null; nameAr: string; nameEn: string },
+  typed: string,
+): number {
+  const term = normalizeText(typed);
+  if (!term) return 1;
+  const code = normalizeText(test.code);
+  const short = normalizeText(test.shortName);
+  if (code === term || short === term) return 5;
+  const aliases = (test.aliases ?? []).map(normalizeText);
+  if (aliases.includes(term)) return 4;
+  if (code.startsWith(term) || (short && short.startsWith(term))) return 3;
+  if (aliases.some((a) => a.includes(term))) return 2;
+  const hay = normalizeText([test.nameAr, test.nameEn, test.code, test.shortName ?? '', ...(test.aliases ?? [])].join(' '));
+  return term.split(' ').every((w) => hay.includes(w)) ? 1 : 0;
 }

@@ -79,6 +79,7 @@ export const router = (HASH_ROUTER ? createHashRouter : createBrowserRouter)([
       { path: 'finance/invoices', lazy: page(() => import('@/features/admin/pages/InvoicesPage'), ['finance.read']) },
       { path: 'finance/approvals', lazy: page(() => import('@/features/admin/pages/ApprovalsPage'), ['finance.approve']) },
       { path: 'finance/expenses', lazy: page(() => import('@/features/admin/pages/ExpensesPage'), ['finance.expenses']) },
+      { path: 'finance/profit', lazy: page(() => import('@/features/admin/pages/ProfitPage'), ['finance.read']) },
       // Insights
       { path: 'dashboard', lazy: page(() => import('@/features/admin/pages/DashboardPage'), ['analytics.read']) },
       { path: 'analytics', lazy: page(() => import('@/features/admin/pages/AnalyticsPage'), ['analytics.read']) },

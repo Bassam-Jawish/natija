@@ -136,6 +136,15 @@ export const cultureOrganismSchema = z.object({
   sensitivities: z.array(cultureSensitivitySchema).max(80).default([]),
 });
 
+const examText = (max: number) => z.string().trim().max(max).nullable().default(null);
+export const cultureDirectExamSchema = z.object({
+  wbc: examText(60),
+  rbc: examText(60),
+  epithelial: examText(60),
+  gram: examText(200),
+  other: examText(500),
+});
+
 export const cultureDataSchema = z
   .object({
     specimenId: uuid.nullable().default(null),
@@ -146,6 +155,10 @@ export const cultureDataSchema = z
     remarks: z.string().trim().max(2000).nullable().default(null),
     printRemarks: z.boolean().default(true),
     printTradeNames: z.boolean().default(true),
+    /** Direct (microscopic) examination; older cultures have none. */
+    directExam: cultureDirectExamSchema.nullish(),
+    /** Print the direct examination on the report (default yes). */
+    printDirectExam: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.outcome === 'growth' && v.organisms.length === 0) ctx.addIssue({ code: 'custom', path: ['organisms'], message: 'organism_required' });
@@ -154,3 +167,4 @@ export const cultureDataSchema = z
 export type CultureSensitivity = z.output<typeof cultureSensitivitySchema>;
 export type CultureOrganism = z.output<typeof cultureOrganismSchema>;
 export type CultureResult = z.output<typeof cultureDataSchema>;
+export type CultureDirectExam = z.output<typeof cultureDirectExamSchema>;

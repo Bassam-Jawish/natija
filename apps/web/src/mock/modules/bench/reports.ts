@@ -532,9 +532,13 @@ export function registerReports(): void {
   });
 
   /** Release validated results as a new report version (blocked while a critical call is missing). */
-  route('POST', '/reports/orders/:orderId/release', { perm: 'results.validate' }, (req) =>
-    releaseReport(req.params.orderId!, parse(benchReleaseInput, req.body)),
-  );
+  // Labs without a final validation step let whoever verifies results release them too.
+  route('POST', '/reports/orders/:orderId/release', { perm: ['results.validate', 'results.verify'] }, (req) => {
+    if (!req.auth!.permissions.has('results.validate') && getLab().settings.requireFinalValidation !== false) {
+      throw forbidden('permission', 'Needs results.validate');
+    }
+    return releaseReport(req.params.orderId!, parse(benchReleaseInput, req.body));
+  });
 
   route('POST', '/reports/orders/:orderId/link', { perm: 'reports.deliver' }, (req) => createReportLink(req.params.orderId!));
 

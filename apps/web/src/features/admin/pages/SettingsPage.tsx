@@ -4,7 +4,7 @@ import { Badge, ErrorState, PageHeader, Skeleton, Tabs, TabsContent, TabsList, T
 import { BranchesTab } from '../components/settings/BranchesTab';
 import { PaymentMethodsTab } from '../components/settings/PaymentMethodsTab';
 import { ProfileTab } from '../components/settings/ProfileTab';
-import { ReportSettingsForm, WorkflowSettingsForm } from '../components/settings/SettingsForms';
+import { PointsSettingsForm, ReportSettingsForm, WorkflowSettingsForm } from '../components/settings/SettingsForms';
 import { useTabParam } from '../components/common';
 import { useLabProfile } from '../components/settings/use-lab';
 
@@ -83,6 +83,7 @@ export default function SettingsPage() {
             </TabsContent>
             <TabsContent value="workflow" className="max-w-4xl">
               <WorkflowSettingsForm key={settingsKey} profile={profile} />
+              <PointsSettingsForm key={`points-${settingsKey}`} profile={profile} />
             </TabsContent>
           </>
         ) : null}

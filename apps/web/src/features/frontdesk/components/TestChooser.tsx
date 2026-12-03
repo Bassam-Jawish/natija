@@ -19,7 +19,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { normalizeText } from '@natija/domain';
+import { normalizeText, testMatchRank } from '@natija/domain';
 import type { FormPackage, FormTest, OrderFormData, OrderItemInput } from '@natija/contracts';
 import type { Hue } from '@/app/nav';
 import { useFormat } from '@/lib/format';
@@ -92,7 +92,13 @@ export function TestChooserDialog({
   const term = normalizeText(q);
   const match = (code: string, ar: string, en: string) => !term || code.toLowerCase().startsWith(term) || normalizeText(`${ar} ${en} ${code}`).includes(term);
   const tests = useMemo(() => {
-    if (term) return form.tests.filter((x) => match(x.code, x.nameAr, x.nameEn)).sort((a, b) => Number(!a.code.toLowerCase().startsWith(term)) - Number(!b.code.toLowerCase().startsWith(term)));
+    // Codes, short names, other names and abbreviations (aliases) and both names; best matches first.
+    if (term)
+      return form.tests
+        .map((x) => [x, testMatchRank(x, q)] as const)
+        .filter(([, rank]) => rank > 0)
+        .sort((a, b) => b[1] - a[1])
+        .map(([x]) => x);
     if (tab === 'favorites') return form.tests.filter((x) => x.isFavorite);
     if (tab === 'packages') return [];
     if (tab === 'all') return form.tests;
@@ -118,7 +124,7 @@ export function TestChooserDialog({
   const first = (): OrderItemInput | null => {
     const p = packages[0];
     const x = tests.find((tt) => !inOrderTestIds?.has(tt.id) && !inPackage.has(tt.id));
-    if (x && (!p || x.code.toLowerCase().startsWith(term))) return { testId: x.id };
+    if (x && (!p || testMatchRank(x, q) >= 3)) return { testId: x.id };
     return p ? { packageId: p.id } : null;
   };
 

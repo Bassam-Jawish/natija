@@ -16,6 +16,7 @@ import { BarList, ChartFrame, ColumnChart, LineChart } from '../components/chart
 import { FilterBar, usePairName, useRangeParam } from '../components/common';
 import { CriticalsPanel, InstrumentsStrip, OverduePanel, RejectionsPanel, TurnaroundPanel } from '../components/dashboard/Panels';
 import { Pipeline } from '../components/dashboard/Pipeline';
+import { WeekPanel } from '../components/dashboard/WeekPanel';
 import { WelcomeHero } from '../components/dashboard/WelcomeHero';
 
 const pad = (h: number) => String(h).padStart(2, '0');
@@ -106,6 +107,8 @@ export default function DashboardPage() {
           </div>
 
           <Pipeline wip={d.wip} />
+
+          <WeekPanel />
 
           <div className="grid gap-4 xl:grid-cols-3">
             <Card title={t('dashboard.charts.ordersByHour')} description={isToday ? t('dashboard.charts.ordersByHourToday') : t('dashboard.charts.ordersByHourRange')} className="xl:col-span-2">

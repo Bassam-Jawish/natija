@@ -22,6 +22,7 @@ import {
   type ColumnDef,
 } from '@/components/ui';
 import { fd, keys, usePatient, useRefresh } from '../api';
+import { ConditionChips } from '../components/IdCardScan';
 import { PatientAttachments } from '../components/PatientAttachments';
 import { PatientForm } from '../components/PatientForm';
 import { PatientMerge } from '../components/PatientMerge';
@@ -195,6 +196,7 @@ export default function PatientPage() {
           }
         />
       ) : null}
+      {p.conditions.length ? <ConditionChips conditions={p.conditions} className="mb-3" /> : null}
       {p.notes ? (
         <Notice tone="info" icon={<FileWarning />} title={t('patient.notes')} className="mb-4">
           <span className="whitespace-pre-line">{p.notes}</span>

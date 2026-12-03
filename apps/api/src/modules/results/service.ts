@@ -53,6 +53,7 @@ import {
   loadBenchResults,
   loadUserRefs,
   orderRef,
+  patientCols,
   patientRef,
   PRIORITY_ORDER,
   selectResultRows,
@@ -141,10 +142,14 @@ export async function enterResult(resultId: string, input: Omit<BenchResultEntry
   return result!;
 }
 
-/** Technical verification: resulted → verified. Other statuses are reported as skipped. */
+/**
+ * Technical verification: resulted → verified. Other statuses are reported as skipped. When the
+ * lab has turned final validation off, verifying also validates (one signature for both).
+ */
 export async function verifyResults(resultIds: string[], scope: Scope = {}, opts: ActionOptions = {}): Promise<BenchVerifyResult> {
-  const { userId } = ctx();
+  const { labId, userId } = ctx();
   const now = opts.at ?? new Date();
+  const alsoValidate = (await getLab(labId)).settings.requireFinalValidation === false;
   const ids = [...new Set(resultIds)];
   const rows = await selectResultRows(inArray(results.id, ids), { forUpdate: true });
   if (rows.length !== ids.length) throw notFound('result_not_found');
@@ -166,6 +171,28 @@ export async function verifyResults(resultIds: string[], scope: Scope = {}, opts
       before: { status: row.r.status },
       after: { status: 'verified' },
     });
+    if (alsoValidate) {
+      await db().update(results).set({ status: 'validated', validatedBy: userId, validatedAt: now, updatedAt: now }).where(eq(results.id, row.r.id));
+      await db().insert(resultVersions).values({
+        labId,
+        resultId: row.r.id,
+        version: row.r.version,
+        valueNum: row.r.valueNum,
+        valueText: row.r.valueText,
+        flag: row.r.flag,
+        status: 'validated',
+        changedBy: userId,
+        changedAt: now,
+      });
+      await audit({
+        action: 'result.validate',
+        entityType: 'result',
+        entityId: row.r.id,
+        summary: `${row.o.accession} ${row.a.code} · validated on verification (final validation off)`,
+        before: { status: 'verified' },
+        after: { status: 'validated', flag: row.r.flag, critical: row.r.isCritical, signed: false },
+      });
+    }
     done.push(row.r.id);
     orderIds.add(row.o.id);
   }
@@ -506,7 +533,7 @@ export async function getOrderResults(orderId: string, scope: Scope = {}): Promi
   const [head] = await db()
     .select({
       o: orders,
-      p: { id: patients.id, mrn: patients.mrn, fullNameAr: patients.fullNameAr, fullNameEn: patients.fullNameEn, sex: patients.sex, birthDate: patients.birthDate, phone: patients.phone },
+      p: patientCols,
       d: { nameAr: doctors.nameAr, nameEn: doctors.nameEn },
     })
     .from(orders)

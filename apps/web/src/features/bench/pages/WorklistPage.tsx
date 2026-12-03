@@ -281,7 +281,7 @@ function GroupCard({
     <section className={cn('rounded-[var(--radius-card)] border bg-surface', critical ? 'border-crit/50' : group.order.priority === 'stat' ? 'border-crit/40' : group.order.priority === 'urgent' ? 'border-warn/50' : 'border-line')}>
       <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line px-4 py-2.5">
         <TubeCell container={group.sample.container} barcode={group.sample.barcode} sub={bi(group.sample.sampleType, 'name')} />
-        <PatientCell patient={group.patient} orderId={group.order.id} accession={group.order.accession} />
+        <PatientCell patient={group.patient} orderId={group.order.id} accession={group.order.accession} conditions />
         <div className="flex flex-wrap items-center gap-2">
           <PriorityBadge priority={group.order.priority} />
           {group.order.fasting ? <Badge tone="info">{t('collection.fasting')}</Badge> : null}

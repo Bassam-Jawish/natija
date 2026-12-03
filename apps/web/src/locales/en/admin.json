@@ -55,7 +55,6 @@
     "options": "Options",
     "units": "Units",
     "fixedPrice": "Fixed price",
-    "tatHours": "Turnaround",
     "payerGroupId": "Payer",
     "payerGroupIds": "Payers",
     "value": "Value",
@@ -81,7 +80,8 @@
     "methodId": "Payment method",
     "reason": "Reason",
     "key": "Key",
-    "from": "From"
+    "from": "From",
+    "tatMinutes": "Turnaround"
   },
   "fieldErrors": {
     "invalid_code": "Letters, digits and . _ - only",
@@ -166,15 +166,17 @@
   },
   "analytics": {
     "title": "Reports and statistics",
-    "description": "Turnaround, workload, revenue, staff productivity, rejected samples, analyzers and referring doctors. Every tab exports to Excel.",
+    "description": "Weekly figures, turnaround, workload, revenue, staff productivity and points, rejected samples, analyzers and referring doctors. Every tab exports to Excel.",
     "tabs": {
+      "weekly": "Weekly",
       "tat": "Turnaround",
       "volume": "Workload",
       "revenue": "Revenue",
       "productivity": "Productivity",
       "rejections": "Rejections",
       "instruments": "Analyzers",
-      "doctors": "Doctors"
+      "doctors": "Doctors",
+      "points": "Staff points"
     },
     "empty": "No data for this period.",
     "orders": "Orders",
@@ -318,6 +320,37 @@
       "top": "Top referring doctors",
       "all": "All referring doctors",
       "none": "No referred orders in this period."
+    },
+    "weekly": {
+      "hint": "Weeks run Saturday to Friday and are worked out automatically from the records. This week started {{from}} ({{n}} of 7 days so far); changes compare the daily average with last week.",
+      "weeks": "{{n}} weeks",
+      "week": "Week",
+      "soFar": "{{n}} of 7 days",
+      "thisWeek": "{{what}} this week",
+      "lastWeek": "Last week: {{v}}",
+      "change": "{{v}}% on last week",
+      "completed": "Validated",
+      "tatMedian": "Median turnaround",
+      "revenue": "Revenue",
+      "collected": "Collected",
+      "expenses": "Expenses",
+      "workload": "Orders and tests per week",
+      "turnaround": "Median turnaround per week",
+      "money": "Revenue, collections and expenses per week",
+      "table": "All weeks"
+    },
+    "points": {
+      "points": "Points",
+      "total": "Total points",
+      "actions": "Actions counted",
+      "staff": "Staff with points",
+      "top": "Top of the period",
+      "topHint": "{{n}} points",
+      "board": "Leaderboard",
+      "boardHint": "Points earned in this period, from the work each person recorded",
+      "rules": "Points per action",
+      "change": "Change",
+      "table": "Points and actions by person"
     }
   },
   "catalog": {
@@ -369,7 +402,8 @@
         "fixedPrice": "Fixed price",
         "tat": "TAT",
         "analytes": "Analytes",
-        "status": "Status"
+        "status": "Status",
+        "margin": "Margin"
       },
       "editorNew": "New test",
       "editorEdit": "Edit test",
@@ -381,7 +415,8 @@
         "pricing": "Price and turnaround",
         "analytes": "Analytes on the report",
         "notes": "Notes",
-        "usage": "Usage"
+        "usage": "Usage",
+        "costs": "Cost and margin"
       },
       "fields": {
         "reportNameAr": "Name on the report (Arabic)",
@@ -394,7 +429,16 @@
         "isExternal": "Sent to a reference lab",
         "separateTube": "Needs its own tube",
         "isFavorite": "Favourite at the desk",
-        "notesHint": "Preparation, stability or other notes for the staff"
+        "notesHint": "Preparation, stability or other notes for the staff",
+        "shortName": "Short name (labels)",
+        "shortNameHint": "Printed on tube labels, e.g. FBS or CBC.",
+        "aliases": "Other names and abbreviations",
+        "aliasesHint": "Reception finds the test by any of these. Separate them with commas.",
+        "tariffNo": "Price list no.",
+        "reagentCost": "Reagent cost per test",
+        "consumablesCost": "Consumables cost per test",
+        "costHint": "Used to estimate the profit margin and the profit report.",
+        "tatHint": "In minutes: 60 = 1 hour, 1440 = 1 day."
       },
       "switchesHint": "Favourite tests appear first when registering orders.",
       "analytesHint": "In the order they print on the report. Use the arrows to reorder.",
@@ -409,7 +453,15 @@
       "ordered_many": "Ordered {{n}} times.",
       "ordered_other": "Ordered {{n}} times.",
       "deleteBody": "The test is removed from the catalogue and its packages.",
-      "deleteOrdered": "This test has orders, so it cannot be deleted. Turn it off (inactive) instead."
+      "deleteOrdered": "This test has orders, so it cannot be deleted. Turn it off (inactive) instead.",
+      "minutes": "{{n}} min",
+      "margin": {
+        "price": "Public price",
+        "cost": "Cost",
+        "profit": "Profit",
+        "margin": "Margin",
+        "none": "Enter the reagent and consumables cost to see the margin."
+      }
     },
     "analytes": {
       "search": "Code, name or LOINC…",
@@ -765,6 +817,13 @@
       "topTests": "Most ordered tests",
       "payerMix": "Orders by payer",
       "payerMixHint": "General public, insurers and client labs"
+    },
+    "week": {
+      "title": "This week",
+      "hint": "Since Saturday {{from}} ({{n}} of 7 days), against last week at the same daily pace",
+      "all": "All weeks",
+      "top": "Most points this week: {{name}}, {{n}} points",
+      "pace": "Change on last week, by daily average"
     }
   },
   "doctors": {
@@ -977,6 +1036,53 @@
       "newCategory": "New category",
       "editCategory": "Edit category",
       "uses": "{{n}} uses"
+    },
+    "profit": {
+      "title": "Profit and loss",
+      "description": "Revenue from tests against the cost of their reagents and consumables and the lab's expenses. Set each test's cost in the test catalog.",
+      "netRevenue": "Net revenue",
+      "netRevenueHint": "Billed {{billed}}, discounts {{discounts}}",
+      "testCost": "Cost of tests",
+      "testCostHint": "Reagents and consumables",
+      "testCostEstimated": "Includes {{amount}} estimated",
+      "grossProfit": "Gross profit",
+      "marginHint": "Margin {{v}}",
+      "expenses": "Expenses",
+      "expensesHint_one": "{{count}} category",
+      "expensesHint_other": "{{count}} categories",
+      "netProfit": "Net profit",
+      "perPatient": "Revenue per patient",
+      "perPatientHint": "Net revenue ÷ patients billed",
+      "testsDone": "Tests performed",
+      "perTest": "Revenue per test",
+      "collected": "Collected",
+      "cashHint": "Cash left after expenses: {{amount}}",
+      "estimateNote": "{{n}} of {{of}} tests have no cost in the catalog. Their cost is estimated at {{ratio}} of their revenue, the share the costed tests use, so treat the profit as approximate.",
+      "setCosts": "Enter the costs in the test catalog",
+      "statement": "Statement",
+      "statementHint": "{{from}} to {{to}}",
+      "billed": "Billed (before discounts)",
+      "discounts": "Discounts",
+      "patientShare": "Paid by patients",
+      "insurerShare": "Payers' share",
+      "reagents": "Reagents",
+      "consumables": "Consumables",
+      "estimatedCost": "Estimated cost ({{n}} tests without a cost)",
+      "cash": "Cash view",
+      "collectedNet": "Collected, after refunds",
+      "cashLeft": "Left after expenses",
+      "byDay": "By day",
+      "byDayHint": "Revenue, cost of tests and expenses",
+      "profitByDept": "Revenue and profit by department",
+      "departments": "By department",
+      "tests": "By test",
+      "testsHint": "The 60 tests that brought in most",
+      "revenue": "Revenue",
+      "cost": "Cost",
+      "profit": "Profit",
+      "margin": "Margin",
+      "unitCost": "Cost per test",
+      "estimated": "Estimated"
     }
   },
   "approvals": {
@@ -1291,7 +1397,19 @@
       "footer": "Report footer",
       "footerHint": "Printed at the bottom of every page: opening hours, branches, disclaimers.",
       "footerAr": "Footer (Arabic)",
-      "footerEn": "Footer (English)"
+      "footerEn": "Footer (English)",
+      "receipt": "Receipt at reception",
+      "receiptHint": "The full invoice with prices, or a short slip with the tests only.",
+      "receiptDetailed": "Detailed invoice",
+      "receiptDetailedHint": "Tests with their prices, discounts, payments and balance.",
+      "receiptConcise": "Concise, without prices",
+      "receiptConciseHint": "Patient, order number and the tests requested, without any amount.",
+      "labels": "Tube labels",
+      "labelsHint": "What the barcode label on each tube shows.",
+      "labelsDetailed": "Tube and tests",
+      "labelsDetailedHint": "The tube identifier and the short names of the tests in it.",
+      "labelsCompact": "Barcode and patient only",
+      "labelsCompactHint": "Less text, for narrow labels."
     },
     "workflow": {
       "title": "Workflow",
@@ -1314,7 +1432,9 @@
       "defaultLanguageHint": "For new staff accounts and the patient portal. Each user can still switch.",
       "usd": "Show amounts in US dollars too",
       "usdHint": "Receipts and statements show the dollar equivalent next to the lab currency.",
-      "usdRateHint": "How many {{currency}} one dollar is worth."
+      "usdRateHint": "How many {{currency}} one dollar is worth.",
+      "finalValidation": "Final validation step",
+      "finalValidationHint": "On: results are verified, then validated (authorised) before the report is released. Off: a verified result is final, and whoever verifies can release the report."
     },
     "methods": {
       "title": "Payment methods",
@@ -1345,6 +1465,10 @@
       "orders": "Orders",
       "empty": "No branches yet",
       "deleteUsed": "Orders, cash sessions or staff use this branch, so it cannot be deleted."
+    },
+    "points": {
+      "title": "Staff points",
+      "description": "Each recorded piece of work earns its author points; the board in Reports shows who carries the load. Leave a box empty for the default shown."
     }
   },
   "staff": {
@@ -1445,6 +1569,36 @@
       "saved_many": "{{count}} roles saved",
       "saved_other": "{{count}} roles saved",
       "deleteBody": "Only custom roles that nobody holds can be deleted."
+    }
+  },
+  "points": {
+    "actions": {
+      "patient": {
+        "create": "Register a patient"
+      },
+      "order": {
+        "create": "Create an order"
+      },
+      "payment": {
+        "create": "Take a payment"
+      },
+      "sample": {
+        "collect": "Collect a sample",
+        "receive": "Receive a sample at the bench"
+      },
+      "result": {
+        "enter": "Enter a result",
+        "verify": "Verify a result",
+        "validate": "Validate a result",
+        "critical_call": "Call a critical value"
+      },
+      "report": {
+        "release": "Release a report",
+        "deliver": "Send a report"
+      },
+      "qc": {
+        "run": "Run quality control"
+      }
     }
   }
 }

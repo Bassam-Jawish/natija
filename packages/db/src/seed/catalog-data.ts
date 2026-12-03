@@ -1,7 +1,10 @@
 /**
- * Demo test catalog. Reference ranges are typical adult/paediatric textbook values for a
- * demonstration only; each lab must set its own validated ranges before real use.
+ * Starter test catalog: the everyday tests with reference ranges, plus every line of the Ministry
+ * of Health tariff (tariff-data.ts) with its official units. Reference ranges are typical
+ * adult/paediatric textbook values for a demonstration only; each lab must set its own validated
+ * ranges before real use.
  */
+import { TARIFF, type TariffRow } from './tariff-data';
 
 const D = 1;
 const MO = 30;
@@ -40,11 +43,18 @@ export type TestDef = {
   sampleType: string;
   container: string;
   units: number;
+  /** Turnaround target in minutes (24 hours when left out). */
   tat?: number;
   analytes: string[];
   favorite?: boolean;
   separateTube?: boolean;
   method?: string;
+  /** Abbreviation for tube labels. */
+  short?: string;
+  /** Other names and abbreviations to search with. */
+  aliases?: string[];
+  /** Line in the Ministry of Health tariff. */
+  tariffNo?: number;
 };
 
 export const DEPARTMENTS = [
@@ -56,6 +66,11 @@ export const DEPARTMENTS = [
   { code: 'URN', en: 'Urine & stool', ar: 'البول والبراز' },
   { code: 'MIC', en: 'Microbiology', ar: 'الأحياء الدقيقة' },
   { code: 'BG', en: 'Blood gas', ar: 'غازات الدم' },
+  { code: 'MOL', en: 'Molecular biology', ar: 'البيولوجيا الجزيئية' },
+  { code: 'TDM', en: 'Drug monitoring & toxicology', ar: 'مراقبة الأدوية والسموم' },
+  { code: 'SEM', en: 'Seminal fluid & fertility', ar: 'السائل المنوي والخصوبة' },
+  { code: 'CYTO', en: 'Cytogenetics', ar: 'الوراثة الخلوية' },
+  { code: 'SVC', en: 'Services', ar: 'خدمات' },
 ];
 
 export const SAMPLE_TYPES = [
@@ -67,6 +82,17 @@ export const SAMPLE_TYPES = [
   { code: 'ABG', en: 'Arterial blood', ar: 'دم شرياني' },
   { code: 'SWAB', en: 'Swab', ar: 'مسحة' },
   { code: 'SPUT', en: 'Sputum', ar: 'قشع' },
+  { code: 'CSF', en: 'Cerebrospinal fluid', ar: 'سائل دماغي شوكي' },
+  { code: 'BF', en: 'Body fluid', ar: 'سائل حيوي' },
+  { code: 'SEMEN', en: 'Seminal fluid', ar: 'سائل منوي' },
+  { code: 'AMN', en: 'Amniotic fluid', ar: 'سائل أمنيوسي' },
+  { code: 'SYN', en: 'Joint fluid', ar: 'سائل مفصلي' },
+  { code: 'BM', en: 'Bone marrow', ar: 'نقي العظم' },
+  { code: 'SWEAT', en: 'Sweat', ar: 'عرق' },
+  { code: 'BREATH', en: 'Breath', ar: 'هواء الزفير' },
+  { code: 'STONE', en: 'Stone (calculus)', ar: 'حصاة' },
+  { code: 'SKIN', en: 'Skin test (injection)', ar: 'اختبار جلدي (حقن)' },
+  { code: 'ANY', en: 'Any specimen', ar: 'أي عينة' },
 ];
 
 export const CONTAINERS = [
@@ -79,6 +105,9 @@ export const CONTAINERS = [
   { code: 'STC', en: 'Stool container', ar: 'وعاء براز', cap: 'brown', ml: 30 },
   { code: 'SWB', en: 'Swab in transport medium', ar: 'مسحة مع وسط ناقل', cap: 'white', ml: 1 },
   { code: 'STER', en: 'Sterile container', ar: 'وعاء عقيم', cap: 'red', ml: 30 },
+  { code: 'BCB', en: 'Blood culture bottle', ar: 'قارورة زرع دم', cap: 'grey', ml: 10 },
+  { code: 'NAHEP', en: 'Sodium heparin tube', ar: 'أنبوب هيبارين الصوديوم', cap: 'green', ml: 4 },
+  { code: 'KIT', en: 'Kit or device', ar: 'عدّة أو جهاز', cap: 'white', ml: 0 },
 ];
 
 export const REJECTION_REASONS = [
@@ -95,7 +124,7 @@ const negPos = ['Negative', 'Positive'];
 const dipstick = ['Negative', 'Trace', '+', '++', '+++'];
 const titers = ['< 1/80', '1/80', '1/160', '1/320', '1/640'];
 
-export const ANALYTES: AnalyteDef[] = [
+const STARTER_ANALYTES: AnalyteDef[] = [
   // Hematology
   { code: 'WBC', en: 'White blood cells', ar: 'الكريات البيض', unit: '10³/µL', decimals: 2, deltaPct: 60, loinc: '6690-2', ranges: [
     { ageMax: 30 * D, low: 9.0, high: 30.0 },
@@ -240,12 +269,12 @@ export const ANALYTES: AnalyteDef[] = [
 
 const CBC = ['WBC', 'RBC', 'HGB', 'HCT', 'MCV', 'MCH', 'MCHC', 'RDW', 'PLT', 'MPV', 'NEUT%', 'LYMPH%', 'MONO%', 'EOS%', 'BASO%', 'NEUT#', 'LYMPH#', 'MONO#', 'EOS#', 'BASO#'];
 
-export const TESTS: TestDef[] = [
-  { code: 'CBC', en: 'Complete blood count', ar: 'تعداد عام وصيغة', dept: 'HEM', sampleType: 'WB', container: 'EDTA', units: 25, tat: 4, analytes: CBC, favorite: true, method: 'Impedance / flow cytometry' },
-  { code: 'ESR', en: 'Erythrocyte sedimentation rate', ar: 'سرعة التثفل', dept: 'HEM', sampleType: 'WB', container: 'ESR', units: 8, tat: 2, analytes: ['ESR'], favorite: true, method: 'Westergren' },
+const STARTER_TESTS: TestDef[] = [
+  { code: 'CBC', en: 'Complete blood count', ar: 'تعداد عام وصيغة', dept: 'HEM', sampleType: 'WB', container: 'EDTA', units: 25, tat: 240, analytes: CBC, favorite: true, method: 'Impedance / flow cytometry' },
+  { code: 'ESR', en: 'Erythrocyte sedimentation rate', ar: 'سرعة التثفل', dept: 'HEM', sampleType: 'WB', container: 'ESR', units: 8, tat: 120, analytes: ['ESR'], favorite: true, method: 'Westergren' },
   { code: 'RETIC', en: 'Reticulocyte count', ar: 'تعداد الشبكيات', dept: 'HEM', sampleType: 'WB', container: 'EDTA', units: 15, analytes: ['RETIC'] },
   { code: 'ABO', en: 'Blood group & Rh', ar: 'الزمرة والعامل الريزوسي', dept: 'HEM', sampleType: 'WB', container: 'EDTA', units: 10, analytes: ['ABO', 'RH'], favorite: true },
-  { code: 'GLU', en: 'Glucose', ar: 'سكر الدم', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 8, tat: 2, analytes: ['GLU'], favorite: true },
+  { code: 'GLU', en: 'Glucose', ar: 'سكر الدم', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 8, tat: 120, analytes: ['GLU'], favorite: true },
   { code: 'HBA1C', en: 'HbA1c', ar: 'الخضاب السكري', dept: 'CHEM', sampleType: 'WB', container: 'EDTA', units: 35, analytes: ['HBA1C'], favorite: true },
   { code: 'UREA', en: 'Urea', ar: 'البولة', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 8, analytes: ['UREA'], favorite: true },
   { code: 'CREA', en: 'Creatinine + eGFR', ar: 'الكرياتينين ومعدل الرشح', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 10, analytes: ['CREA', 'EGFR'], favorite: true },
@@ -254,54 +283,188 @@ export const TESTS: TestDef[] = [
   { code: 'LFT', en: 'Liver function tests', ar: 'وظائف الكبد', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 60, analytes: ['ALT', 'AST', 'ALP', 'GGT', 'TBIL', 'DBIL', 'IBIL', 'TP', 'ALB', 'GLOB', 'AGR'] },
   { code: 'ALT', en: 'ALT (SGPT)', ar: 'خميرة ALT', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 8, analytes: ['ALT'], favorite: true },
   { code: 'AST', en: 'AST (SGOT)', ar: 'خميرة AST', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 8, analytes: ['AST'] },
-  { code: 'ELEC', en: 'Electrolytes (Na, K, Cl)', ar: 'الشوارد', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 25, tat: 2, analytes: ['NA', 'K', 'CL'] },
+  { code: 'ELEC', en: 'Electrolytes (Na, K, Cl)', ar: 'الشوارد', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 25, tat: 120, analytes: ['NA', 'K', 'CL'] },
   { code: 'CA', en: 'Calcium', ar: 'الكالسيوم', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 8, analytes: ['CA'] },
   { code: 'MG', en: 'Magnesium', ar: 'المغنيزيوم', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 10, analytes: ['MG'] },
   { code: 'PHOS', en: 'Phosphorus', ar: 'الفوسفور', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 10, analytes: ['PHOS'] },
-  { code: 'CRP', en: 'C-reactive protein', ar: 'البروتين الارتكاسي C', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 15, tat: 2, analytes: ['CRP'], favorite: true },
+  { code: 'CRP', en: 'C-reactive protein', ar: 'البروتين الارتكاسي C', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 15, tat: 120, analytes: ['CRP'], favorite: true },
   { code: 'IRON', en: 'Serum iron', ar: 'الحديد', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 15, analytes: ['IRON'] },
   { code: 'AMY', en: 'Amylase', ar: 'الأميلاز', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 15, analytes: ['AMY'] },
   { code: 'CK', en: 'Creatine kinase', ar: 'الكرياتين كيناز', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 15, analytes: ['CK'] },
   { code: 'LDH', en: 'LDH', ar: 'نازعة هيدروجين اللاكتات', dept: 'CHEM', sampleType: 'SER', container: 'SST', units: 15, analytes: ['LDH'] },
-  { code: 'TSH', en: 'TSH', ar: 'الهرمون المنبه للدرق', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 35, tat: 6, analytes: ['TSH'], favorite: true },
-  { code: 'FT4', en: 'Free T4', ar: 'الثيروكسين الحر', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 35, tat: 6, analytes: ['FT4'] },
-  { code: 'FT3', en: 'Free T3', ar: 'ثلاثي يود الثيرونين الحر', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 35, tat: 6, analytes: ['FT3'] },
-  { code: 'VITD', en: 'Vitamin D (25-OH)', ar: 'فيتامين د', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 70, tat: 24, analytes: ['VITD'], favorite: true },
-  { code: 'B12', en: 'Vitamin B12', ar: 'فيتامين ب12', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 50, tat: 24, analytes: ['B12'] },
-  { code: 'FERR', en: 'Ferritin', ar: 'الفيريتين', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 45, tat: 24, analytes: ['FERR'] },
-  { code: 'PSA', en: 'PSA (total)', ar: 'المستضد البروستاتي', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 45, tat: 24, analytes: ['PSA'] },
-  { code: 'BHCG', en: 'β-hCG (pregnancy)', ar: 'هرمون الحمل', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 35, tat: 4, analytes: ['BHCG'] },
-  { code: 'PRL', en: 'Prolactin', ar: 'البرولاكتين', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 40, tat: 24, analytes: ['PRL'] },
-  { code: 'INS', en: 'Insulin (fasting)', ar: 'الأنسولين', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 45, tat: 24, analytes: ['INS'] },
-  { code: 'PCT', en: 'Procalcitonin', ar: 'البروكالسيتونين', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 80, tat: 2, analytes: ['PCT'] },
-  { code: 'TNI', en: 'Troponin I', ar: 'التروبونين I', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 60, tat: 1, analytes: ['TNI'] },
-  { code: 'DDIMER', en: 'D-dimer', ar: 'دي-دايمر', dept: 'IMM', sampleType: 'PLC', container: 'CIT', units: 60, tat: 2, analytes: ['DDIMER'] },
+  { code: 'TSH', en: 'TSH', ar: 'الهرمون المنبه للدرق', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 35, tat: 360, analytes: ['TSH'], favorite: true },
+  { code: 'FT4', en: 'Free T4', ar: 'الثيروكسين الحر', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 35, tat: 360, analytes: ['FT4'] },
+  { code: 'FT3', en: 'Free T3', ar: 'ثلاثي يود الثيرونين الحر', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 35, tat: 360, analytes: ['FT3'] },
+  { code: 'VITD', en: 'Vitamin D (25-OH)', ar: 'فيتامين د', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 70, tat: 1440, analytes: ['VITD'], favorite: true },
+  { code: 'B12', en: 'Vitamin B12', ar: 'فيتامين ب12', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 50, tat: 1440, analytes: ['B12'] },
+  { code: 'FERR', en: 'Ferritin', ar: 'الفيريتين', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 45, tat: 1440, analytes: ['FERR'] },
+  { code: 'PSA', en: 'PSA (total)', ar: 'المستضد البروستاتي', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 45, tat: 1440, analytes: ['PSA'] },
+  { code: 'BHCG', en: 'β-hCG (pregnancy)', ar: 'هرمون الحمل', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 35, tat: 240, analytes: ['BHCG'] },
+  { code: 'PRL', en: 'Prolactin', ar: 'البرولاكتين', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 40, tat: 1440, analytes: ['PRL'] },
+  { code: 'INS', en: 'Insulin (fasting)', ar: 'الأنسولين', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 45, tat: 1440, analytes: ['INS'] },
+  { code: 'PCT', en: 'Procalcitonin', ar: 'البروكالسيتونين', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 80, tat: 120, analytes: ['PCT'] },
+  { code: 'TNI', en: 'Troponin I', ar: 'التروبونين I', dept: 'IMM', sampleType: 'SER', container: 'SST', units: 60, tat: 60, analytes: ['TNI'] },
+  { code: 'DDIMER', en: 'D-dimer', ar: 'دي-دايمر', dept: 'IMM', sampleType: 'PLC', container: 'CIT', units: 60, tat: 120, analytes: ['DDIMER'] },
   { code: 'RF', en: 'Rheumatoid factor', ar: 'العامل الرثواني', dept: 'SER', sampleType: 'SER', container: 'SST', units: 15, analytes: ['RF'] },
   { code: 'ASO', en: 'ASO titre', ar: 'أضداد الستربتوليزين O', dept: 'SER', sampleType: 'SER', container: 'SST', units: 15, analytes: ['ASO'] },
   { code: 'WIDAL', en: 'Widal test', ar: 'تفاعل فيدال', dept: 'SER', sampleType: 'SER', container: 'SST', units: 20, analytes: ['WIDAL_O', 'WIDAL_H'] },
   { code: 'BRUC', en: 'Brucella agglutination (Wright)', ar: 'تفاعل رايت', dept: 'SER', sampleType: 'SER', container: 'SST', units: 20, analytes: ['BRUC'] },
   { code: 'HBSAG', en: 'HBs antigen', ar: 'مستضد التهاب الكبد B', dept: 'SER', sampleType: 'SER', container: 'SST', units: 20, analytes: ['HBSAG'] },
   { code: 'HCV', en: 'HCV antibodies', ar: 'أضداد التهاب الكبد C', dept: 'SER', sampleType: 'SER', container: 'SST', units: 25, analytes: ['HCV'] },
-  { code: 'HIV', en: 'HIV 1/2 antibodies', ar: 'أضداد فيروس العوز المناعي', dept: 'SER', sampleType: 'SER', container: 'SST', units: 25, analytes: ['HIV'] },
-  { code: 'PT', en: 'Prothrombin time (PT/INR)', ar: 'زمن البروثرومبين', dept: 'COAG', sampleType: 'PLC', container: 'CIT', units: 15, tat: 2, analytes: ['PT', 'INR'], favorite: true },
-  { code: 'APTT', en: 'APTT', ar: 'زمن الثرومبوبلاستين الجزئي', dept: 'COAG', sampleType: 'PLC', container: 'CIT', units: 15, tat: 2, analytes: ['APTT'] },
-  { code: 'URINE', en: 'Urinalysis', ar: 'تحليل بول كامل', dept: 'URN', sampleType: 'URINE', container: 'URC', units: 12, tat: 2, favorite: true,
+  { code: 'HIV', en: 'HIV 1/2 antibodies', ar: 'أضداد فيروس العوز المناعي', dept: 'SER', sampleType: 'SER', container: 'SST', units: 24, analytes: ['HIV'] },
+  { code: 'PT', en: 'Prothrombin time (PT/INR)', ar: 'زمن البروثرومبين', dept: 'COAG', sampleType: 'PLC', container: 'CIT', units: 15, tat: 120, analytes: ['PT', 'INR'], favorite: true },
+  { code: 'APTT', en: 'APTT', ar: 'زمن الثرومبوبلاستين الجزئي', dept: 'COAG', sampleType: 'PLC', container: 'CIT', units: 15, tat: 120, analytes: ['APTT'] },
+  { code: 'URINE', en: 'Urinalysis', ar: 'تحليل بول كامل', dept: 'URN', sampleType: 'URINE', container: 'URC', units: 12, tat: 120, favorite: true,
     analytes: ['U_COLOR', 'U_APPEAR', 'U_SG', 'U_PH', 'U_PRO', 'U_GLU', 'U_KET', 'U_BLD', 'U_NIT', 'U_LEU', 'U_WBC', 'U_RBC', 'U_EPI', 'U_CRYS', 'U_BACT'] },
-  { code: 'STOOL', en: 'Stool analysis', ar: 'تحليل براز', dept: 'URN', sampleType: 'STOOL', container: 'STC', units: 12, tat: 2, analytes: ['S_COLOR', 'S_CONS', 'S_OVA', 'S_WBC', 'S_OCC'] },
-  { code: 'UCULT', en: 'Urine culture & sensitivity', ar: 'زرع بول وتحسس', dept: 'MIC', sampleType: 'URINE', container: 'URC', units: 45, tat: 72, separateTube: true, analytes: ['CULTURE'], favorite: true },
-  { code: 'SCULT', en: 'Stool culture & sensitivity', ar: 'زرع براز وتحسس', dept: 'MIC', sampleType: 'STOOL', container: 'STC', units: 45, tat: 72, separateTube: true, analytes: ['CULTURE'] },
-  { code: 'TSCULT', en: 'Throat swab culture & sensitivity', ar: 'زرع مسحة بلعوم وتحسس', dept: 'MIC', sampleType: 'SWAB', container: 'SWB', units: 45, tat: 48, separateTube: true, analytes: ['CULTURE'] },
-  { code: 'WCULT', en: 'Wound / pus culture & sensitivity', ar: 'زرع جرح أو قيح وتحسس', dept: 'MIC', sampleType: 'SWAB', container: 'SWB', units: 50, tat: 72, separateTube: true, analytes: ['CULTURE'] },
-  { code: 'HVSCULT', en: 'Vaginal swab culture & sensitivity', ar: 'زرع مسحة مهبلية وتحسس', dept: 'MIC', sampleType: 'SWAB', container: 'SWB', units: 50, tat: 72, separateTube: true, analytes: ['CULTURE'] },
-  { code: 'SPCULT', en: 'Sputum culture & sensitivity', ar: 'زرع قشع وتحسس', dept: 'MIC', sampleType: 'SPUT', container: 'STER', units: 50, tat: 72, separateTube: true, analytes: ['CULTURE'] },
-  { code: 'ABG', en: 'Arterial blood gas', ar: 'غازات الدم الشرياني', dept: 'BG', sampleType: 'ABG', container: 'HEPS', units: 40, tat: 1, analytes: ['PH', 'PCO2', 'PO2', 'HCO3'] },
+  { code: 'STOOL', en: 'Stool analysis', ar: 'تحليل براز', dept: 'URN', sampleType: 'STOOL', container: 'STC', units: 12, tat: 120, analytes: ['S_COLOR', 'S_CONS', 'S_OVA', 'S_WBC', 'S_OCC'] },
+  { code: 'UCULT', en: 'Urine culture & sensitivity', ar: 'زرع بول وتحسس', dept: 'MIC', sampleType: 'URINE', container: 'URC', units: 45, tat: 4320, separateTube: true, analytes: ['CULTURE'], favorite: true },
+  { code: 'SCULT', en: 'Stool culture & sensitivity', ar: 'زرع براز وتحسس', dept: 'MIC', sampleType: 'STOOL', container: 'STC', units: 45, tat: 4320, separateTube: true, analytes: ['CULTURE'] },
+  { code: 'TSCULT', en: 'Throat swab culture & sensitivity', ar: 'زرع مسحة بلعوم وتحسس', dept: 'MIC', sampleType: 'SWAB', container: 'SWB', units: 45, tat: 2880, separateTube: true, analytes: ['CULTURE'] },
+  { code: 'WCULT', en: 'Wound / pus culture & sensitivity', ar: 'زرع جرح أو قيح وتحسس', dept: 'MIC', sampleType: 'SWAB', container: 'SWB', units: 50, tat: 4320, separateTube: true, analytes: ['CULTURE'] },
+  { code: 'HVSCULT', en: 'Vaginal swab culture & sensitivity', ar: 'زرع مسحة مهبلية وتحسس', dept: 'MIC', sampleType: 'SWAB', container: 'SWB', units: 50, tat: 4320, separateTube: true, analytes: ['CULTURE'] },
+  { code: 'SPCULT', en: 'Sputum culture & sensitivity', ar: 'زرع قشع وتحسس', dept: 'MIC', sampleType: 'SPUT', container: 'STER', units: 50, tat: 4320, separateTube: true, analytes: ['CULTURE'] },
+  { code: 'ABG', en: 'Arterial blood gas', ar: 'غازات الدم الشرياني', dept: 'BG', sampleType: 'ABG', container: 'HEPS', units: 40, tat: 60, analytes: ['PH', 'PCO2', 'PO2', 'HCO3'] },
 ];
 
+/* ------------------------------------------------------------------ the Ministry tariff */
+
+/** Label abbreviations and everyday names of the starter tests. */
+const STARTER_NAMES: Record<string, { short: string; aliases?: string[] }> = {
+  CBC: { short: 'CBC' },
+  ESR: { short: 'ESR' },
+  RETIC: { short: 'Retic', aliases: ['Retics'] },
+  ABO: { short: 'ABO/Rh', aliases: ['Blood group', 'Rh'] },
+  GLU: { short: 'Glu' },
+  HBA1C: { short: 'HbA1c' },
+  UREA: { short: 'Urea' },
+  CREA: { short: 'Creat', aliases: ['eGFR', 'كرياتينين'] },
+  UA: { short: 'UA', aliases: ['حمض البوليك'] },
+  LIPID: { short: 'Lipids', aliases: ['Lipid panel', 'Cholesterol', 'TG', 'HDL', 'LDL', 'شحوم', 'كولسترول'] },
+  LFT: { short: 'LFT', aliases: ['Liver profile', 'Liver panel', 'وظائف كبد', 'أنزيمات الكبد'] },
+  ALT: { short: 'ALT' },
+  AST: { short: 'AST' },
+  ELEC: { short: 'Lytes', aliases: ['Electrolytes', 'Na K Cl', 'شوارد', 'صوديوم', 'بوتاسيوم'] },
+  CA: { short: 'Ca', aliases: ['كلس'] },
+  MG: { short: 'Mg' },
+  PHOS: { short: 'Phos', aliases: ['P', 'Phosphate'] },
+  CRP: { short: 'CRP' },
+  IRON: { short: 'Fe' },
+  AMY: { short: 'Amyl' },
+  CK: { short: 'CK', aliases: ['CPK'] },
+  LDH: { short: 'LDH' },
+  TSH: { short: 'TSH' },
+  FT4: { short: 'FT4' },
+  FT3: { short: 'FT3' },
+  VITD: { short: 'Vit D' },
+  B12: { short: 'B12' },
+  FERR: { short: 'Ferritin' },
+  PSA: { short: 'PSA' },
+  BHCG: { short: 'βhCG', aliases: ['Beta hCG'] },
+  PRL: { short: 'PRL' },
+  INS: { short: 'Insulin' },
+  PCT: { short: 'PCT' },
+  TNI: { short: 'TnI', aliases: ['Troponin'] },
+  DDIMER: { short: 'D-dimer' },
+  RF: { short: 'RF' },
+  ASO: { short: 'ASO', aliases: ['ASLO'] },
+  WIDAL: { short: 'Widal' },
+  BRUC: { short: 'Wright' },
+  HBSAG: { short: 'HBsAg' },
+  HCV: { short: 'HCV Ab' },
+  HIV: { short: 'HIV', aliases: ['HIV Ab', 'AIDS test', 'الإيدز'] },
+  PT: { short: 'PT/INR' },
+  APTT: { short: 'APTT' },
+  URINE: { short: 'Urine' },
+  STOOL: { short: 'Stool' },
+  UCULT: { short: 'U-C/S' },
+  SCULT: { short: 'S-C/S' },
+  TSCULT: { short: 'Throat C/S', aliases: ['Throat swab culture', 'زرع بلعوم'] },
+  WCULT: { short: 'Wound C/S', aliases: ['Pus culture', 'زرع قيح', 'زرع جرح'] },
+  HVSCULT: { short: 'HVS C/S', aliases: ['Vaginal swab culture', 'زرع مسحة مهبلية'] },
+  SPCULT: { short: 'Sputum C/S', aliases: ['Sputum culture', 'زرع قشع'] },
+  ABG: { short: 'ABG', aliases: ['Blood gas', 'غازات الدم'] },
+};
+
+/** Starter cultures of other specimens are billed like the tariff's general culture line. */
+const SAME_LINE: Record<string, number> = { TSCULT: 71, WCULT: 71, HVSCULT: 71, SPCULT: 71 };
+/** Starter panels the tariff bills line by line: their units are the sum of the lines. */
+const PANEL_LINES: Record<string, string[]> = {
+  LIPID: ['CHOL', 'TG', 'HDL'],
+  LFT: ['ALT', 'AST', 'ALP', 'GGT', 'BIL', 'TP', 'ALB'],
+  ELEC: ['NA', 'K', 'CL'],
+};
+
+const tariffByCode = new Map<string, TariffRow>(TARIFF.map((r) => [(r.code ?? r.link)!, r]));
+const tariffByNo = new Map<number, TariffRow>(TARIFF.map((r) => [r.no, r]));
+
+function uniqueNames(names: string[], exclude: string[]): string[] {
+  const seen = new Set(exclude.map((n) => n.toLowerCase()));
+  const out: string[] = [];
+  for (const n of names) {
+    const key = n.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(n.trim());
+  }
+  return out;
+}
+
+/** A starter test with the tariff's official units, number and names. */
+function withTariff(t: TestDef): TestDef {
+  const row = tariffByCode.get(t.code);
+  const same = SAME_LINE[t.code] ? tariffByNo.get(SAME_LINE[t.code]!) : undefined;
+  const panel = PANEL_LINES[t.code];
+  const units = row?.units ?? same?.units ?? (panel ? panel.reduce((sum, c) => sum + (tariffByCode.get(c)?.units ?? 0), 0) : t.units);
+  const names = STARTER_NAMES[t.code];
+  const official = row && !row.code ? [row.en, row.ar, ...row.aliases] : [];
+  return {
+    ...t,
+    units,
+    tariffNo: row && !row.code ? row.no : same?.no,
+    short: names?.short ?? row?.short,
+    aliases: uniqueNames([...(names?.aliases ?? []), ...official], [t.code, t.en, t.ar]),
+  };
+}
+
+const NORMAL_OPTION = new Set(['Negative', 'Not detected', 'Compatible']);
+
+/** One analyte for each tariff test that reports a single new result. */
+const TARIFF_ANALYTES: AnalyteDef[] = TARIFF.filter((r) => r.code && !r.analytes).map((r) => ({
+  code: r.code!,
+  en: r.en,
+  ar: r.ar,
+  unit: r.unit,
+  type: r.type ?? 'text',
+  decimals: r.type === 'numeric' ? 2 : 0,
+  options: r.options,
+  ranges: r.options && NORMAL_OPTION.has(r.options[0]!) ? [{ text: r.options[0]! }] : undefined,
+}));
+
+/** Every tariff line the starter tests don't already cover. */
+const TARIFF_TESTS: TestDef[] = TARIFF.filter((r) => r.code).map((r) => ({
+  code: r.code!,
+  en: r.en,
+  ar: r.ar,
+  dept: r.dept!,
+  sampleType: r.samples[0]!,
+  container: r.container!,
+  units: r.units,
+  tat: r.tat,
+  analytes: r.analytes ?? [r.code!],
+  separateTube: r.separateTube,
+  short: r.short,
+  aliases: uniqueNames(r.aliases, [r.code!, r.en, r.ar]),
+  tariffNo: r.no,
+}));
+
+export const ANALYTES: AnalyteDef[] = [...STARTER_ANALYTES, ...TARIFF_ANALYTES];
+export const TESTS: TestDef[] = [...STARTER_TESTS.map(withTariff), ...TARIFF_TESTS];
+
 export const PACKAGES = [
-  { code: 'CHECKUP', en: 'General check-up', ar: 'فحص عام شامل', mode: 'units' as const, units: 180, tests: ['CBC', 'GLU', 'UREA', 'CREA', 'UA', 'LIPID', 'ALT', 'AST', 'TSH', 'URINE'] },
-  { code: 'DIABETES', en: 'Diabetes follow-up', ar: 'متابعة السكري', mode: 'units' as const, units: 85, tests: ['GLU', 'HBA1C', 'CREA', 'LIPID'] },
-  { code: 'PREMARITAL', en: 'Premarital screening', ar: 'فحوص ما قبل الزواج', mode: 'units' as const, units: 95, tests: ['CBC', 'ABO', 'HBSAG', 'HCV', 'HIV'] },
-  { code: 'THYROID', en: 'Thyroid panel', ar: 'وظائف الدرق', mode: 'units' as const, units: 90, tests: ['TSH', 'FT4', 'FT3'] },
+  { code: 'CHECKUP', en: 'General check-up', ar: 'فحص عام شامل', mode: 'units' as const, units: 65, tests: ['CBC', 'GLU', 'UREA', 'CREA', 'UA', 'LIPID', 'ALT', 'AST', 'TSH', 'URINE'] },
+  { code: 'DIABETES', en: 'Diabetes follow-up', ar: 'متابعة السكري', mode: 'units' as const, units: 40, tests: ['GLU', 'HBA1C', 'CREA', 'LIPID'] },
+  { code: 'PREMARITAL', en: 'Premarital screening', ar: 'فحوص ما قبل الزواج', mode: 'units' as const, units: 70, tests: ['CBC', 'ABO', 'HBSAG', 'HCV', 'HIV'] },
+  { code: 'THYROID', en: 'Thyroid panel', ar: 'وظائف الدرق', mode: 'units' as const, units: 42, tests: ['TSH', 'FT4', 'FT3'] },
   { code: 'KIDNEY', en: 'Kidney panel', ar: 'وظائف الكلية', mode: 'sum' as const, units: null, tests: ['UREA', 'CREA', 'UA'] },
 ];
 

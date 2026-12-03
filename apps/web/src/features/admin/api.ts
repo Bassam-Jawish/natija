@@ -53,6 +53,7 @@ export const financeKeys = {
   expenses: (q?: object) => ['finance', 'expenses', q ?? {}] as const,
   categories: ['finance', 'expense-categories'] as const,
   summary: (q?: object) => ['finance', 'summary', q ?? {}] as const,
+  profit: (q?: object) => ['finance', 'profit', q ?? {}] as const,
 };
 
 export const dashboardKey = (q: object) => ['dashboard', 'admin', q] as const;

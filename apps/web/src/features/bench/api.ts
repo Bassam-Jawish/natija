@@ -1,5 +1,6 @@
 /** Typed calls for the laboratory pages. Query keys start with the live-event prefixes. */
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/lib/auth';
 import type {
   BenchCollectResult,
   BenchCriticalCall,
@@ -47,6 +48,13 @@ export const benchKeys = {
 /** Departments, containers, rejection reasons, instruments and the bench settings. */
 export function useBenchMeta() {
   return useQuery({ queryKey: benchKeys.meta, queryFn: () => api.get<BenchMeta>('/samples/meta'), staleTime: 5 * 60_000 });
+}
+
+/** Who may release reports: validators, or whoever verifies when the lab has no final validation step. */
+export function useCanRelease(): boolean {
+  const { can } = useAuth();
+  const meta = useBenchMeta();
+  return can('results.validate') || (meta.data?.settings.requireFinalValidation === false && can('results.verify'));
 }
 
 export const benchApi = {

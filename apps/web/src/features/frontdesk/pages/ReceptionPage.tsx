@@ -12,6 +12,7 @@ import { Avatar, Button, Card, Field, Input, Kbd, PageHeader, Segmented, Select,
 import { usePatient, useFormData, useQuote, useRefresh, fd } from '../api';
 import { emptyDetails, OrderDetailsFields, type OrderDetailsValue } from '../components/OrderDetailsFields';
 import { PatientFinder, type NewPatientPrefill } from '../components/PatientFinder';
+import { ConditionChips } from '../components/IdCardScan';
 import { PatientForm } from '../components/PatientForm';
 import { CashSessionNotice, DiscountFields, MethodPicker, parseAmount } from '../components/PaymentDialogs';
 import { QuoteLines } from '../components/QuoteLines';
@@ -307,6 +308,7 @@ export default function ReceptionPage() {
                     </span>
                   ) : null}
                 </div>
+                <ConditionChips conditions={patientQ.data?.conditions} />
                 {patientQ.data?.mergedInto ? <Notice tone="crit">{t('patient.mergedNotice')}</Notice> : null}
                 {patientQ.data?.notes ? (
                   <Notice tone="info" icon={<FileWarning />} title={t('patient.notes')}>

@@ -352,6 +352,7 @@ export async function getBenchMeta(myDepartmentIds: string[]): Promise<BenchMeta
       requireCollectionStep: lab.settings.requireCollectionStep === true,
       segregationOfDuties: lab.settings.segregationOfDuties === true,
       reportLanguage: (lab.settings.reportLanguage ?? 'bilingual') as ReportLanguage,
+      requireFinalValidation: lab.settings.requireFinalValidation !== false,
     },
   };
 }

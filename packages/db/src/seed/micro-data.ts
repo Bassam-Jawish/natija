@@ -92,7 +92,9 @@ const ANTIBIOTIC_ROWS: AntibioticDef[] = [
   { code: 'AX', name: 'Ampicillin-cloxacillin', cls: 'Penicillins', trade: 'Ampiclox, Ampilux', disk: '', r: null, s: null },
   // Cephalosporins
   { code: 'CN', name: 'Cephalexin', cls: 'Cephalosporins (1st gen.)', trade: 'Keflex, Ceporex', disk: '30 µg (cefazolin as surrogate)', r: 14, s: 15, urine: true },
+  { code: 'CFR', name: 'Cefadroxil', cls: 'Cephalosporins (1st gen.)', trade: 'Duricef, Cefadroxil', disk: '30 µg (cefazolin as surrogate)', r: 14, s: 15, urine: true },
   { code: 'CXM', name: 'Cefuroxime', cls: 'Cephalosporins (2nd gen.)', trade: 'Zinnat, Zinacef', disk: '30 µg', r: 14, s: 18 },
+  { code: 'CEC', name: 'Cefaclor', cls: 'Cephalosporins (2nd gen.)', trade: 'Ceclor, Cefaclor', disk: '30 µg', r: 14, s: 18 },
   { code: 'FOX', name: 'Cefoxitin', cls: 'Cephamycins', trade: 'Mefoxin', disk: '30 µg', r: 14, s: 18 },
   { code: 'CFM', name: 'Cefixime', cls: 'Cephalosporins (3rd gen.)', trade: 'Suprax, Ceftix', disk: '5 µg', r: 15, s: 19 },
   { code: 'CTX', name: 'Cefotaxime', cls: 'Cephalosporins (3rd gen.)', trade: 'Claforan', disk: '30 µg', r: 22, s: 26 },
@@ -218,6 +220,31 @@ const URINE_PANEL: Record<string, string[]> = {
   pseudomonas: ['TZP', 'CAZ', 'FEP', 'IPM', 'MEM', 'AK', 'CIP', 'LEV'],
 };
 
+const GRAM_BY_GROUP: Partial<Record<MicroGroup, string>> = {
+  enterobacterales: 'Gram-negative bacilli',
+  pseudomonas: 'Gram-negative bacilli',
+  acinetobacter: 'Gram-negative coccobacilli',
+  haemophilus: 'Gram-negative coccobacilli',
+  staphylococcus: 'Gram-positive cocci in clusters',
+  streptococcus: 'Gram-positive cocci in chains',
+  enterococcus: 'Gram-positive cocci in pairs and short chains',
+  fungi: 'Yeast cells seen',
+};
+
+/** A urine direct exam to go with the culture: pus cells and bacteria when something grew. Varies by value, without the shared random stream. */
+function demoDirectExam(group: MicroGroup | null, value: string) {
+  const h = [...value].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const low = ['0-1', '1-3', '2-4'];
+  const high = ['10-15', '15-20', '20-30', 'Many'];
+  return {
+    wbc: group ? high[h % high.length]! : low[h % low.length]!,
+    rbc: low[(h >>> 3) % low.length]!,
+    epithelial: group ? 'Few' : 'Rare',
+    gram: group ? (GRAM_BY_GROUP[group] ?? null) : null,
+    other: null,
+  };
+}
+
 /**
  * A demo culture form from the value the demo history drew ("growth:ECOLI" or "no_growth"),
  * with zones that fall on the right side of each breakpoint for the organism's usual pattern.
@@ -228,9 +255,17 @@ export function demoCulture(
   rng: Rng,
   pick: (rows: AntibioticRow[], group: string) => AntibioticRow[],
 ): CultureData {
-  const base = { specimenId: lists.specimen?.id ?? null, specimen: lists.specimen?.name ?? null, remarks: null, printRemarks: true, printTradeNames: true };
   const [kind, code] = value.split(':');
   const organism = kind === 'growth' ? lists.organisms.find((o) => o.code === code) : undefined;
+  const base = {
+    specimenId: lists.specimen?.id ?? null,
+    specimen: lists.specimen?.name ?? null,
+    remarks: null,
+    printRemarks: true,
+    printTradeNames: true,
+    directExam: demoDirectExam(organism?.breakpointGroup ?? null, value),
+    printDirectExam: true,
+  };
   if (!organism) return { ...base, outcome: 'no_growth', incubation: '48 hours', organisms: [] };
   const pattern = DEMO_RESISTANCE[organism.code] ?? { R: [] };
   const panel = new Set(URINE_PANEL[organism.breakpointGroup] ?? URINE_PANEL.enterobacterales);

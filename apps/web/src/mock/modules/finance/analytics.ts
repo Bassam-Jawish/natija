@@ -114,10 +114,10 @@ function ordersByHour(orders: readonly OrderRow[], clock: LabClock) {
 
 /* ================================================================== turnaround */
 
-type TatRow = {
+export type TatRow = {
   testId: string;
   departmentId: string;
-  tatHours: number;
+  tatMinutes: number;
   collectedAt: number | null;
   receivedAt: number;
   firstEntered: number | null;
@@ -128,7 +128,7 @@ type TatRow = {
 };
 
 /** Order lines validated in the range, with receipt → validation minutes. */
-function tatRows(r: Range): TatRow[] {
+export function tatRows(r: Range): TatRow[] {
   const { s, e } = rangeOf(r);
   const from = s - 7 * DAY;
   const groups = new Map<string, { validated: number; first: number | null; last: number | null }>();
@@ -162,7 +162,7 @@ function tatRows(r: Range): TatRow[] {
     out.push({
       testId: oi.testId,
       departmentId: te.departmentId,
-      tatHours: te.tatHours,
+      tatMinutes: te.tatMinutes,
       collectedAt: sample.collectedAt ? sample.collectedAt.getTime() : null,
       receivedAt: received,
       firstEntered: g.first,
@@ -185,10 +185,10 @@ function percentile(sorted: number[], p: number): number | null {
 const round1 = (v: number | null) => (v === null ? null : Math.round(v * 10) / 10);
 const minutesBetween = (a: number | null, b: number | null) => (a !== null && b !== null ? (b - a) / MINUTE : null);
 
-function tatStats(list: readonly TatRow[]): AnalyticsTatStats {
+export function tatStats(list: readonly TatRow[]): AnalyticsTatStats {
   const m = list.map((x) => x.minutes).sort((a, b) => a - b);
   let onTime = 0;
-  for (const x of list) if (x.minutes <= x.tatHours * 60) onTime += 1;
+  for (const x of list) if (x.minutes <= x.tatMinutes) onTime += 1;
   return {
     count: m.length,
     median: round1(percentile(m, 0.5)),
@@ -230,7 +230,7 @@ export function tatReport(r: Range): AnalyticsTat {
   const byTest = [...groupBy(list, (x) => x.testId)]
     .map(([id, list]) => {
       const t = find('tests', id);
-      return { testId: id, code: t?.code ?? '', nameAr: t?.nameAr ?? '', nameEn: t?.nameEn ?? '', tatHours: Number(t?.tatHours ?? 0), ...tatStats(list) };
+      return { testId: id, code: t?.code ?? '', nameAr: t?.nameAr ?? '', nameEn: t?.nameEn ?? '', tatMinutes: Number(t?.tatMinutes ?? 0), ...tatStats(list) };
     })
     .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code))
     .slice(0, 40);
@@ -375,7 +375,7 @@ export function dashboard(r: Range, showMoney: boolean): AnalyticsDashboard {
     const sample = item.sampleId ? find('samples', item.sampleId) : undefined;
     const test = find('tests', item.testId);
     if (!sample?.receivedAt || !test) continue;
-    const due = sample.receivedAt.getTime() + test.tatHours * HOUR;
+    const due = sample.receivedAt.getTime() + test.tatMinutes * 60_000;
     if (due < at) overdue.push({ item, order, test, due });
   }
   overdue.sort((a, b) => a.due - b.due);

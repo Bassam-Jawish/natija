@@ -29,7 +29,8 @@ async function q<T = Record<string, unknown>>(text: string, params: unknown[] = 
 /** An order with two tests and its open invoice (2 × 10 000 SYP, general public), inserted directly. */
 async function makeInvoice(price = 10_000): Promise<{ invoiceId: string; orderId: string }> {
   const [payer] = await q<{ id: string }>(`select id from payer_groups where lab_id = $1 and code = 'PUBLIC'`, [labId]);
-  const testRows = await q<{ id: string; code: string; units: string }>(`select id, code, units from tests where lab_id = $1 order by code limit 2`, [labId]);
+  // ABG (target 60 min) and ABO (target 24 h): the turnaround test below relies on their targets.
+  const testRows = await q<{ id: string; code: string; units: string }>(`select id, code, units from tests where lab_id = $1 and code in ('ABG', 'ABO') order by code`, [labId]);
   const tag = randomUUID().slice(0, 8);
   const [patient] = await q<{ id: string }>(
     `insert into patients (lab_id, mrn, first_name_ar, last_name_ar, full_name_ar, search_text, sex, birth_date)
@@ -387,6 +388,78 @@ describe('analytics', () => {
     const doctor = await login(LAB, 'doctor');
     expect((await doctor.get('/analytics/dashboard')).json().money).toBeNull();
     expect((await doctor.get('/analytics/revenue')).statusCode).toBe(403);
+  });
+
+  it('reports week by week, staff points and profit and loss', async () => {
+    await makeInvoice();
+    // ABG has a cost in the catalog; ABO has none, so its cost is estimated.
+    await q(`update tests set reagent_cost = 2000, consumables_cost = 500 where lab_id = $1 and code = 'ABG'`, [labId]);
+    await q(`update tests set reagent_cost = null, consumables_cost = null where lab_id = $1 and code = 'ABO'`, [labId]);
+
+    const weekly = await ownerC.get('/analytics/weekly', { weeks: 4 });
+    expect(weekly.statusCode).toBe(200);
+    const w = weekly.json();
+    expect(w.weekStartsOn).toBe(6);
+    expect(w.weeks).toHaveLength(4);
+    for (const x of w.weeks) expect(new Date(`${x.weekStart}T00:00:00Z`).getUTCDay()).toBe(6);
+    const thisWeek = w.weeks[3];
+    expect(thisWeek.weekEnd >= w.today && thisWeek.weekStart <= w.today).toBe(true);
+    expect(thisWeek.orders).toBeGreaterThan(0);
+    expect(thisWeek.tests).toBeGreaterThanOrEqual(2);
+    expect(thisWeek.revenue).toBeGreaterThan(0);
+
+    const points = await ownerC.get('/analytics/points');
+    expect(points.statusCode).toBe(200);
+    const pts = points.json();
+    expect(pts.rules['order.create']).toBe(3);
+    expect(pts.totals.points).toBe(pts.users.reduce((a: number, u: { points: number }) => a + u.points, 0));
+    const ranks = pts.users.map((u: { rank: number }) => u.rank);
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+
+    const profit = await ownerC.get('/finance/profit');
+    expect(profit.statusCode).toBe(200);
+    const p = profit.json();
+    const [abg] = await q<{ n: string }>(
+      `select count(*) n from invoice_lines il join invoices i on i.id = il.invoice_id join order_items oi on oi.id = il.order_item_id join tests t on t.id = oi.test_id
+       where i.lab_id = $1 and i.status <> 'void' and oi.status <> 'cancelled' and t.code = 'ABG'`,
+      [labId],
+    );
+    const n = Number(abg!.n);
+    expect(n).toBeGreaterThan(0);
+    type Row = { code: string; estimated: boolean; unitCost: number | null; tests: number; revenue: number; cost: number };
+    const rows = p.byTest as Row[];
+    const byCode = new Map(rows.map((x) => [x.code, x]));
+    expect(byCode.get('ABG')).toMatchObject({ estimated: false, unitCost: 2500, tests: n, cost: 2500 * n });
+    expect(byCode.get('ABO')).toMatchObject({ estimated: true, unitCost: null });
+    expect(byCode.get('ABO')!.cost).toBeGreaterThan(0);
+    // Other tests in this file bill tests with seeded costs too, so the totals are at least ABG's.
+    expect(p.costs.reagents).toBeGreaterThanOrEqual(2000 * n);
+    expect(p.costs.consumables).toBeGreaterThanOrEqual(500 * n);
+    // Estimated costs are reported apart and add up; the share used comes from the costed tests.
+    const sum = (list: Row[], k: 'cost' | 'revenue') => list.reduce((acc, x) => acc + x[k], 0);
+    expect(p.costs.estimated).toBeCloseTo(sum(rows.filter((x) => x.estimated), 'cost'), 1);
+    const costed = rows.filter((x) => !x.estimated);
+    expect(p.costs.costRatioPct).toBeCloseTo((100 * sum(costed, 'cost')) / sum(costed, 'revenue'), 0);
+    expect(p.costs.total).toBeCloseTo(p.costs.reagents + p.costs.consumables + p.costs.estimated, 1);
+    expect(p.revenue.billed).toBeGreaterThan(0);
+    expect(p.revenue.patients).toBeGreaterThan(0);
+    expect(p.grossProfit).toBeCloseTo(p.revenue.net - p.costs.total, 1);
+    expect(p.netProfit).toBeCloseTo(p.grossProfit - p.expenses, 1);
+
+    for (const report of ['weekly', 'points']) {
+      const xlsx = await ownerC.get(`/analytics/export/${report}`, { lang: 'en', weeks: 4 });
+      expect(xlsx.statusCode).toBe(200);
+      expect(xlsx.rawPayload.subarray(0, 2).toString()).toBe('PK');
+    }
+
+    // Money stays hidden without finance.read; everyone sees their own points.
+    const doctor = await login(LAB, 'doctor');
+    expect((await doctor.get('/analytics/weekly')).json().weeks[0].revenue).toBeNull();
+    expect((await doctor.get('/finance/profit')).statusCode).toBe(403);
+    expect((await reception.get('/analytics/points')).statusCode).toBe(403);
+    const mine = await reception.get('/analytics/my-points');
+    expect(mine.statusCode).toBe(200);
+    expect(mine.json()).toMatchObject({ rules: { 'order.create': 3 } });
   });
 });
 

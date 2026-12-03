@@ -134,10 +134,14 @@ export function enterResult(resultId: string, input: Omit<BenchResultEntry, 'res
   return enterResults([{ ...input, resultId }], scope)[0]!;
 }
 
-/** Technical verification: resulted → verified. Other statuses are reported as skipped. */
+/**
+ * Technical verification: resulted → verified. Other statuses are reported as skipped. When the
+ * lab has turned final validation off, verifying also validates (one signature for both).
+ */
 export function verifyResults(resultIds: string[], scope: Scope = {}, opts: ActionOptions = {}): BenchVerifyResult {
   const { userId } = ctx();
   const at = opts.at ?? now();
+  const alsoValidate = getLab().settings.requireFinalValidation === false;
   const ids = [...new Set(resultIds ?? [])];
   const list = resultRowsByIds(ids);
   if (list.length !== ids.length) throw notFound('result_not_found');
@@ -160,6 +164,27 @@ export function verifyResults(resultIds: string[], scope: Scope = {}, opts: Acti
       before: { status: before },
       after: { status: 'verified' },
     });
+    if (alsoValidate) {
+      update('results', row.r, { status: 'validated', validatedBy: userId, validatedAt: at, updatedAt: at });
+      insert('resultVersions', {
+        resultId: row.r.id,
+        version: row.r.version,
+        valueNum: row.r.valueNum,
+        valueText: row.r.valueText,
+        flag: row.r.flag,
+        status: 'validated',
+        changedBy: userId,
+        changedAt: at,
+      });
+      audit({
+        action: 'result.validate',
+        entityType: 'result',
+        entityId: row.r.id,
+        summary: `${row.o.accession} ${row.a.code} · validated on verification (final validation off)`,
+        before: { status: 'verified' },
+        after: { status: 'validated', flag: row.r.flag, critical: row.r.isCritical, signed: false },
+      });
+    }
     done.push(row.r.id);
     orderIds.add(row.o.id);
   }

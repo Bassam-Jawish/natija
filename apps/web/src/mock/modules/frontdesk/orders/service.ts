@@ -24,6 +24,7 @@ import {
   type OrderQuote,
   type OrderReceipt,
   type OrderTube,
+  type PatientCondition,
   type QuoteWarning,
   type ResultCounts,
   type addItemsInput,
@@ -230,6 +231,8 @@ export function formData(): OrderFormData {
       code: t.code,
       nameAr: t.nameAr,
       nameEn: t.nameEn,
+      shortName: t.shortName,
+      aliases: t.aliases,
       departmentId: t.departmentId,
       sampleTypeId: t.sampleTypeId,
       sampleTypeCode: st.code,
@@ -243,7 +246,7 @@ export function formData(): OrderFormData {
       units: t.units,
       fixedPrice: t.fixedPrice,
       isFavorite: t.isFavorite,
-      tatHours: t.tatHours,
+      tatMinutes: t.tatMinutes,
       separateTube: t.separateTube,
       isExternal: t.isExternal,
       analyteCodes: codesByTest.get(t.id) ?? [],
@@ -576,8 +579,8 @@ export function getOrder(id: string): OrderDetail {
       price: i.price,
       discount: i.discount,
       isExternal: i.isExternal,
-      tatHours: t.tatHours,
-      dueAt: new Date(o.createdAt.getTime() + t.tatHours * 3_600_000).toISOString(),
+      tatMinutes: t.tatMinutes,
+      dueAt: new Date(o.createdAt.getTime() + t.tatMinutes * 60_000).toISOString(),
       cancelledAt: i.cancelledAt ? i.cancelledAt.toISOString() : null,
       resultCounts: perItem.get(i.id) ?? emptyCounts(),
     });
@@ -633,7 +636,7 @@ export function getOrder(id: string): OrderDetail {
     deliveredAt: o.deliveredAt ? o.deliveredAt.toISOString() : null,
     cancelledAt: o.cancelledAt ? o.cancelledAt.toISOString() : null,
     cancelReason: o.cancelReason,
-    patient: { ...toSummary(p), contactPref: p.contactPref, notes: p.notes },
+    patient: { ...toSummary(p), contactPref: p.contactPref, notes: p.notes, conditions: p.conditions as PatientCondition[] },
     payer: { id: pg.id, code: pg.code, nameAr: pg.nameAr, nameEn: pg.nameEn, kind: pg.kind, patientSharePct: pg.patientSharePct, onAccount: pg.onAccount },
     doctor: d ? { id: d.id, nameAr: d.nameAr, nameEn: d.nameEn, clinic: d.clinic, phone: d.phone } : null,
     branch: b ? { id: b.id, nameAr: b.nameAr, nameEn: b.nameEn } : null,
@@ -888,10 +891,17 @@ export function orderLabels(id: string): OrderLabels {
       capColor: c.capColor,
       sampleTypeCode: st.code,
       testCodes: lines.filter((i) => i.sampleId === s.id).flatMap((i) => find('tests', i.testId)?.code ?? []),
+      testShortNames: lines
+        .filter((i) => i.sampleId === s.id)
+        .flatMap((i) => {
+          const t = find('tests', i.testId);
+          return t ? [t.shortName || t.code] : [];
+        }),
       labelPrintedAt: s.labelPrintedAt ? s.labelPrintedAt.toISOString() : null,
     });
   }
   return {
+    style: getLab().settings.labelStyle ?? 'detailed',
     order: { id: o.id, accession: o.accession, dailyNo: o.dailyNo, createdAt: o.createdAt.toISOString(), priority: o.priority, status: o.status },
     patient: {
       fullNameAr: p.fullNameAr,
@@ -932,6 +942,7 @@ export function orderReceipt(id: string): OrderReceipt {
   const d = o.doctorId ? find('doctors', o.doctorId) : undefined;
   const inv = by('invoices', 'orderId', id)[0];
   return {
+    style: lab.settings.invoiceStyle ?? 'detailed',
     lab: { code: lab.code, nameAr: lab.nameAr, nameEn: lab.nameEn, phone: lab.phone, addressAr: lab.addressAr, addressEn: lab.addressEn, logoSvg: lab.logoSvg, currency: lab.currency },
     order: { id: o.id, accession: o.accession, dailyNo: o.dailyNo, createdAt: o.createdAt.toISOString(), portalCode: o.portalCode, status: o.status },
     patient: toSummary(p),

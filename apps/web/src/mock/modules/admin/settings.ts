@@ -80,6 +80,10 @@ function profileOut(lab: Row<'labs'>): SettingsLabProfile {
       deltaCheckDays: s.deltaCheckDays ?? 365,
       showUsd: !!s.showUsd,
       usdRate: s.usdRate ?? null,
+      requireFinalValidation: s.requireFinalValidation !== false,
+      invoiceStyle: s.invoiceStyle ?? 'detailed',
+      labelStyle: s.labelStyle ?? 'detailed',
+      pointRules: s.pointRules ?? {},
       demo: s.demo,
     },
   };
@@ -126,6 +130,10 @@ export function updateSettings(input: In<typeof SettingsLabInput>): SettingsLabP
     deltaCheckDays: input.deltaCheckDays,
     showUsd: input.showUsd,
     usdRate: input.usdRate ?? undefined,
+    requireFinalValidation: input.requireFinalValidation,
+    invoiceStyle: input.invoiceStyle,
+    labelStyle: input.labelStyle,
+    pointRules: Object.keys(input.pointRules).length ? input.pointRules : undefined,
   };
   for (const k of Object.keys(next) as Array<keyof LabSettings>) if (next[k] === undefined) delete next[k];
   update('labs', lab, { settings: next, updatedAt: now() });
