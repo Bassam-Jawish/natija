@@ -82,3 +82,23 @@ export function invoiceStatus(patientTotal: number, paidTotal: number, isVoid = 
   if (paidTotal > 0) return 'partial';
   return 'open';
 }
+
+export type TestMargin = {
+  /** Reagents plus consumables; null when neither is known. */
+  cost: number | null;
+  profit: number | null;
+  /** Profit as a share of the price, in percent. */
+  marginPct: number | null;
+};
+
+/**
+ * Estimated margin of one test: price minus the cost of reagents and consumables. Labour,
+ * rent and other overheads are not in it; the profit & loss report subtracts them as expenses.
+ */
+export function testMargin(price: number | null, reagentCost: number | null, consumablesCost: number | null): TestMargin {
+  const known = reagentCost !== null || consumablesCost !== null;
+  const cost = known ? (reagentCost ?? 0) + (consumablesCost ?? 0) : null;
+  if (cost === null || price === null) return { cost, profit: null, marginPct: null };
+  const profit = price - cost;
+  return { cost, profit, marginPct: price > 0 ? Math.round((profit / price) * 1000) / 10 : null };
+}

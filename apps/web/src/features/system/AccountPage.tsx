@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { applyLanguage, useBi, useLang } from '@/lib/i18n';
 import { Badge, Button, Card, Field, InfoList, Input, PageHeader, Segmented, useErrorMessage } from '@/components/ui';
 import { useTheme, type ThemeChoice } from '@/components/layout/theme';
+import { MyPointsCard } from './MyPoints';
 
 export default function AccountPage() {
   const { t } = useTranslation();
@@ -62,6 +63,7 @@ export default function AccountPage() {
             ]}
           />
         </Card>
+        <MyPointsCard />
         <Card title={t('account.preferences')}>
           <div className="flex flex-col gap-4">
             <Field label={t('topbar.language')}>

@@ -28,7 +28,7 @@ import {
   toast,
   Tooltip,
 } from '@/components/ui';
-import { benchApi, benchKeys, useBenchMeta } from '../api';
+import { benchApi, benchKeys, useBenchMeta, useCanRelease } from '../api';
 import { ltr, PatientCell, PriorityBadge, ResultValue, SexAge, useBenchError, useSignedAction } from '../components/common';
 import { CriticalCallDialog, ResultHistoryDrawer } from '../components/ResultDialogs';
 import { ResultTable } from '../components/ResultTable';
@@ -170,6 +170,7 @@ function ReviewPanel({ orderId, onDone }: { orderId: string; onDone: () => void 
   const { t } = useTranslation('bench');
   const bi = useBi();
   const { can } = useAuth();
+  const mayRelease = useCanRelease();
   const errorMessage = useBenchError();
   const signed = useSignedAction();
   const invalidate = useInvalidateBench();
@@ -239,7 +240,7 @@ function ReviewPanel({ orderId, onDone }: { orderId: string; onDone: () => void 
 
   const uncalled = all.filter((r) => r.isCritical && !r.criticalCalled && r.status !== 'released');
   const releasable = reports.data?.releasable;
-  const canRelease = can('results.validate') && !!releasable && releasable.validated > 0 && releasable.criticalUncalled === 0;
+  const canRelease = mayRelease && !!releasable && releasable.validated > 0 && releasable.criticalUncalled === 0;
   const selectedResults = all.filter((r) => selected.has(r.id));
   const actions = (r: BenchResult) => (
     <div className="inline-flex items-center gap-0.5">
@@ -269,7 +270,7 @@ function ReviewPanel({ orderId, onDone }: { orderId: string; onDone: () => void 
     <div className="flex min-w-0 flex-col gap-3">
       <Card padded={false}>
         <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-          <PatientCell patient={data.patient} orderId={data.order.id} accession={data.order.accession} />
+          <PatientCell patient={data.patient} orderId={data.order.id} accession={data.order.accession} conditions />
           <div className="flex flex-wrap items-center gap-2">
             <PriorityBadge priority={data.order.priority} />
             <StatusChip kind="order" status={data.order.status} />
@@ -336,11 +337,13 @@ function ReviewPanel({ orderId, onDone }: { orderId: string; onDone: () => void 
             </Button>
           ) : null}
           {can('results.validate') ? (
+            <Button variant="secondary" disabled={!selected.size} onClick={() => setSigning(true)}>
+              <ShieldCheck />
+              {t('validation.validateSelected', { count: selected.size })}
+            </Button>
+          ) : null}
+          {mayRelease ? (
             <>
-              <Button variant="secondary" disabled={!selected.size} onClick={() => setSigning(true)}>
-                <ShieldCheck />
-                {t('validation.validateSelected', { count: selected.size })}
-              </Button>
               <Tooltip content={releasable?.criticalUncalled ? t('critical.releaseBlocked') : !releasable?.validated ? t('reports.nothingToRelease') : null}>
                 <span>
                   <Button variant="primary" disabled={!canRelease} loading={release.isPending} onClick={() => release.mutate()}>

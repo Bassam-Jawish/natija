@@ -79,6 +79,17 @@ export type LabSettings = {
   showUsd?: boolean;
   usdRate?: number;
   requireCollectionStep?: boolean;
+  /**
+   * Whether released reports need a final validation (authorization) after the technical check.
+   * Off: verifying a result also validates it, for labs where one person signs everything.
+   */
+  requireFinalValidation?: boolean;
+  /** Receipt printed at reception: with prices (detailed) or the test list only (concise). */
+  invoiceStyle?: 'detailed' | 'concise';
+  /** Tube labels: tube identifier and short test names (detailed) or barcode only (compact). */
+  labelStyle?: 'detailed' | 'compact';
+  /** Points per audited action for the staff points board, overriding the defaults. */
+  pointRules?: Record<string, number>;
   /** Marks a fictional demo lab (shows a "Demo" badge). */
   demo?: boolean;
 };
@@ -179,6 +190,21 @@ export type CultureData = {
   remarks: string | null;
   printRemarks: boolean;
   printTradeNames: boolean;
+  /** Direct (microscopic) examination before culture; absent on older cultures. */
+  directExam?: CultureDirectExam | null;
+  /** Print the direct examination on the report. */
+  printDirectExam?: boolean;
+};
+
+export type CultureDirectExam = {
+  /** Pus cells per high-power field, e.g. "10-12". */
+  wbc: string | null;
+  /** Red cells per high-power field. */
+  rbc: string | null;
+  epithelial: string | null;
+  /** Gram stain, e.g. "Gram-negative bacilli". */
+  gram: string | null;
+  other: string | null;
 };
 
 /* ================================================================== platform */
@@ -415,13 +441,23 @@ export const tests = pgTable(
     nameAr: text('name_ar').notNull(),
     reportNameEn: text('report_name_en'),
     reportNameAr: text('report_name_ar'),
+    /** Abbreviation printed on tube labels, e.g. "Vit D". */
+    shortName: text('short_name'),
+    /** Other names and abbreviations reception searches with. */
+    aliases: text('aliases').array().notNull().default(emptyTextArray),
+    /** Line number in the Ministry of Health tariff (decision 8/T of 2023). */
+    tariffNo: integer('tariff_no'),
     departmentId: uuid('department_id').notNull(),
     sampleTypeId: uuid('sample_type_id').notNull(),
     containerId: uuid('container_id').notNull(),
     /** Price in units; price = units × the payer group's unit price. */
     units: dec('units').notNull().default(0),
     fixedPrice: money('fixed_price'),
-    tatHours: integer('tat_hours').notNull().default(24),
+    /** Cost of reagents and of consumables (tubes, tips, controls) per test, for margins. */
+    reagentCost: money('reagent_cost'),
+    consumablesCost: money('consumables_cost'),
+    /** Turnaround target in minutes. */
+    tatMinutes: integer('tat_minutes').notNull().default(1440),
     method: text('method'),
     isExternal: boolean('is_external').notNull().default(false),
     separateTube: boolean('separate_tube').notNull().default(false),
@@ -709,6 +745,8 @@ export const patients = pgTable(
     address: text('address'),
     /** Relevant medical history and clinical notes. */
     notes: text('notes'),
+    /** Common conditions ticked at registration (keys such as "diabetes", "hypertension"). */
+    conditions: text('conditions').array().notNull().default(emptyTextArray),
     createdBy: uuid('created_by'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

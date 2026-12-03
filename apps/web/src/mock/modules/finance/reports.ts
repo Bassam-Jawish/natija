@@ -5,19 +5,22 @@
  * finance.read too.
  */
 import { z } from 'zod';
-import { adminRangeQuery, ANALYTICS_REPORTS, type AnalyticsReport } from '@natija/contracts';
+import { POINT_ACTIONS, POINT_LABELS, type PointAction } from '@natija/domain';
+import { adminRangeQuery, analyticsWeeklyQuery, ANALYTICS_REPORTS, type AnalyticsReport } from '@natija/contracts';
 import { forbidden, notFound } from '../../core/context';
 import type { MockFile } from '../../core/file';
 import { getLab, parse } from '../../core/lib';
 import { route, type MockRequest } from '../../core/router';
 import * as svc from './analytics';
 import { referrals } from './doctors';
+import { myPoints, pointsReport, profitReport, weeklyReport } from './weekly';
 import { buildWorkbook, L, type Lang, type SheetSpec } from './workbook';
 
 const nm = (lang: Lang, ar: string | null | undefined, en: string | null | undefined) => (lang === 'ar' ? ar || en : en || ar) ?? '';
+const pointLabel = (lang: Lang, a: PointAction) => POINT_LABELS[a][lang];
 
 /** Build the export file for one analytics report. */
-export function exportReport(report: AnalyticsReport, r: svc.Range, lang: Lang, showMoney: boolean): MockFile {
+export function exportReport(report: AnalyticsReport, r: svc.Range, lang: Lang, showMoney: boolean, weeks = 12): MockFile {
   const lab = getLab();
   const period = `${r.from} → ${r.to}`;
   const labName = nm(lang, lab.nameAr, lab.nameEn);
@@ -62,7 +65,7 @@ export function exportReport(report: AnalyticsReport, r: svc.Range, lang: Lang, 
         columns: [
           { header: T('Code', 'الرمز'), key: 'code', width: 12 },
           { header: T('Test', 'التحليل'), key: 'name', width: 32 },
-          { header: T('Target (h)', 'الزمن المحدد (ساعة)'), key: 'tatHours', format: 'int' },
+          { header: T('Target (min)', 'الزمن المحدد (دقيقة)'), key: 'tatMinutes', format: 'int' },
           ...statCols,
         ],
         rows: d.byTest.map((x) => ({ ...x, name: nm(lang, x.nameAr, x.nameEn) })),
@@ -255,6 +258,59 @@ export function exportReport(report: AnalyticsReport, r: svc.Range, lang: Lang, 
         rows: d.items,
       },
     ];
+  } else if (report === 'weekly') {
+    const d = weeklyReport(weeks, showMoney);
+    sheets = [
+      {
+        name: T('Weeks', 'الأسابيع'),
+        title: `${labName} · ${T('Week by week (Saturday to Friday)', 'أسبوعاً بأسبوع (من السبت إلى الجمعة)')}`,
+        subtitle: `${d.weeks[0]?.weekStart ?? d.today} → ${d.today}`,
+        columns: [
+          { header: T('Week from', 'الأسبوع من'), key: 'weekStart', width: 12 },
+          { header: T('To', 'إلى'), key: 'weekEnd', width: 12 },
+          { header: T('Days counted', 'الأيام المحسوبة'), key: 'days', format: 'int' },
+          { header: T('Orders', 'الطلبات'), key: 'orders', format: 'int' },
+          { header: T('Patients', 'المرضى'), key: 'patients', format: 'int' },
+          { header: T('New patient files', 'ملفات مرضى جديدة'), key: 'newPatients', format: 'int' },
+          { header: T('Tests', 'التحاليل'), key: 'tests', format: 'int' },
+          { header: T('Tests validated', 'تحاليل مصادق عليها'), key: 'completed', format: 'int' },
+          { header: T('TAT median (min)', 'وسيط زمن الإنجاز (دقيقة)'), key: 'tatMedian', format: 'minutes' },
+          { header: T('Within TAT %', 'ضمن الزمن المحدد %'), key: 'onTimePct', format: 'percent' },
+          ...(showMoney
+            ? [
+                { header: T('Revenue (net)', 'الإيراد (الصافي)'), key: 'revenue', format: 'money' as const, width: 16 },
+                { header: T('Collected', 'المحصّل'), key: 'collected', format: 'money' as const, width: 16 },
+                { header: T('Expenses', 'المصاريف'), key: 'expenses', format: 'money' as const, width: 16 },
+              ]
+            : []),
+        ],
+        rows: d.weeks,
+      },
+    ];
+  } else if (report === 'points') {
+    const d = pointsReport(r);
+    const used = POINT_ACTIONS.filter((a) => d.users.some((u) => u.counts[a]));
+    sheets = [
+      {
+        name: T('Staff points', 'نقاط الموظفين'),
+        ...head(T(`Staff points: ${d.totals.points} points for ${d.totals.actions} actions`, `نقاط الموظفين: ${d.totals.points} نقطة عن ${d.totals.actions} عملية`)),
+        columns: [
+          { header: T('Rank', 'الترتيب'), key: 'rank', format: 'int', width: 8 },
+          { header: T('Staff member', 'الموظف'), key: 'name', width: 28 },
+          { header: T('Points', 'النقاط'), key: 'points', format: 'int' },
+          ...used.map((a) => ({ header: pointLabel(lang, a), key: a, format: 'int' as const, width: 16 })),
+        ],
+        rows: d.users.map((u) => ({ ...u.counts, rank: u.rank, points: u.points, name: nm(lang, u.nameAr, u.nameEn) })),
+      },
+      {
+        name: T('Rules', 'القواعد'),
+        columns: [
+          { header: T('Action', 'العملية'), key: 'name', width: 34 },
+          { header: T('Points each', 'النقاط لكل عملية'), key: 'points', format: 'int' },
+        ],
+        rows: POINT_ACTIONS.map((a) => ({ name: pointLabel(lang, a), points: d.rules[a] ?? 0 })),
+      },
+    ];
   } else {
     const d = referrals(r.from, r.to, showMoney);
     sheets = [
@@ -300,16 +356,23 @@ export function registerAnalyticsRoutes(): void {
   route('GET', '/analytics/productivity', perm, (req) => svc.productivityReport(range(req)));
   route('GET', '/analytics/rejections', perm, (req) => svc.rejectionsReport(range(req)));
   route('GET', '/analytics/instruments', perm, (req) => svc.instrumentsReport(range(req)));
+  route('GET', '/analytics/weekly', perm, (req) => weeklyReport(parse(analyticsWeeklyQuery, req.query).weeks, showMoney(req)));
+  route('GET', '/analytics/points', perm, (req) => pointsReport(range(req)));
+  // Any signed-in user: their own points and rank, nobody else's.
+  route('GET', '/analytics/my-points', (req) => myPoints(req.auth!.userId, range(req)));
   route('GET', '/analytics/doctors', perm, (req) => {
     const r = range(req);
     return referrals(r.from, r.to, showMoney(req));
   });
 
+  // Profit and loss sits with the finance pages (finance.read).
+  route('GET', '/finance/profit', { perm: 'finance.read' }, (req) => profitReport(range(req)));
+
   route('GET', '/analytics/export/:report', perm, (req) => {
     const report = req.params.report as AnalyticsReport;
     if (!(ANALYTICS_REPORTS as readonly string[]).includes(report)) throw notFound('not_found', `No report ${report}`);
     if (report === 'revenue' && !showMoney(req)) throw forbidden('permission', 'Needs finance.read');
-    const q = parse(adminRangeQuery.extend({ lang: z.enum(['ar', 'en']).default('ar') }), req.query);
-    return exportReport(report, svc.resolveRange(q.from, q.to), q.lang === 'en' ? 'en' : 'ar', showMoney(req));
+    const q = parse(adminRangeQuery.merge(analyticsWeeklyQuery).extend({ lang: z.enum(['ar', 'en']).default('ar') }), req.query);
+    return exportReport(report, svc.resolveRange(q.from, q.to), q.lang === 'en' ? 'en' : 'ar', showMoney(req), q.weeks);
   });
 }

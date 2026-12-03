@@ -18,7 +18,7 @@ import {
   tests,
   users,
 } from '@natija/db';
-import type { BenchFlag, BenchOrderRef, BenchPatient, BenchResult, BenchResultSource, BenchResultStatus, BenchUserRef } from '@natija/contracts';
+import type { BenchFlag, BenchOrderRef, BenchPatient, BenchResult, BenchResultSource, BenchResultStatus, BenchUserRef, PatientCondition } from '@natija/contracts';
 import { formatValue } from '@natija/domain';
 import { db } from '../../db';
 import { forbidden } from '../../lib/errors';
@@ -79,6 +79,7 @@ export const patientCols = {
   sex: patients.sex,
   birthDate: patients.birthDate,
   phone: patients.phone,
+  conditions: patients.conditions,
 };
 export type PatientColsRow = {
   id: string;
@@ -88,6 +89,7 @@ export type PatientColsRow = {
   sex: 'male' | 'female';
   birthDate: string;
   phone: string | null;
+  conditions: string[] | null;
 };
 
 export function orderRef(o: OrderColsRow): BenchOrderRef {
@@ -106,7 +108,7 @@ export function orderRef(o: OrderColsRow): BenchOrderRef {
 }
 
 export function patientRef(p: PatientColsRow): BenchPatient {
-  return { id: p.id, mrn: p.mrn, fullNameAr: p.fullNameAr, fullNameEn: p.fullNameEn, sex: p.sex, birthDate: p.birthDate, phone: p.phone };
+  return { id: p.id, mrn: p.mrn, fullNameAr: p.fullNameAr, fullNameEn: p.fullNameEn, sex: p.sex, birthDate: p.birthDate, phone: p.phone, conditions: (p.conditions ?? []) as PatientCondition[] };
 }
 
 /** Value as printed: the analyte's decimals, keeping a "<" / ">" qualifier typed with it. */

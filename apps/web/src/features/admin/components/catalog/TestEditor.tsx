@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import type { CatalogTestDetail, CatalogTestInput } from '@natija/contracts';
+import { testMargin } from '@natija/domain';
 import type { z } from 'zod';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -25,7 +26,13 @@ type Form = {
   containerId: string;
   units: string;
   fixedPrice: string;
-  tatHours: string;
+  tatMinutes: string;
+  shortName: string;
+  /** Other names and abbreviations, comma separated. */
+  aliases: string;
+  tariffNo: string;
+  reagentCost: string;
+  consumablesCost: string;
   method: string;
   isExternal: boolean;
   separateTube: boolean;
@@ -47,7 +54,12 @@ const EMPTY: Form = {
   containerId: '',
   units: '',
   fixedPrice: '',
-  tatHours: '24',
+  tatMinutes: '1440',
+  shortName: '',
+  aliases: '',
+  tariffNo: '',
+  reagentCost: '',
+  consumablesCost: '',
   method: '',
   isExternal: false,
   separateTube: false,
@@ -70,7 +82,12 @@ function fromDetail(d: CatalogTestDetail): Form {
     containerId: d.containerId,
     units: numText(d.units),
     fixedPrice: numText(d.fixedPrice),
-    tatHours: numText(d.tatHours),
+    tatMinutes: numText(d.tatMinutes),
+    shortName: d.shortName ?? '',
+    aliases: d.aliases.join(', '),
+    tariffNo: numText(d.tariffNo),
+    reagentCost: numText(d.reagentCost),
+    consumablesCost: numText(d.consumablesCost),
     method: d.method ?? '',
     isExternal: d.isExternal,
     separateTube: d.separateTube,
@@ -148,7 +165,13 @@ function TestForm({ detail, onClose, title }: { detail: CatalogTestDetail | null
 
   const container = lookups.data?.containers.find((c) => c.id === form.containerId);
   const units = toNumber(form.units);
-  const tat = toNumber(form.tatHours);
+  const tat = toNumber(form.tatMinutes);
+  // Price at the public payer, followed live as units or the fixed price change.
+  const unitPrice = detail && detail.units > 0 && detail.fixedPrice === null && detail.publicPrice !== null ? detail.publicPrice / detail.units : null;
+  const fixed = toNumber(form.fixedPrice);
+  const price = fixed !== null ? fixed : unitPrice !== null && units !== null ? unitPrice * units : (detail?.publicPrice ?? null);
+  const margin = price !== null ? testMargin(price, toNumber(form.reagentCost), toNumber(form.consumablesCost)) : null;
+  const aliasList = [...new Set(form.aliases.split(/[,،\n]/).map((a) => a.trim()).filter(Boolean))].slice(0, 30);
   const valid =
     form.code.trim() &&
     form.nameAr.trim() &&
@@ -174,7 +197,12 @@ function TestForm({ detail, onClose, title }: { detail: CatalogTestDetail | null
       containerId: form.containerId,
       units: units ?? 0,
       fixedPrice: toNumber(form.fixedPrice),
-      tatHours: Math.round(tat ?? 24),
+      tatMinutes: Math.round(tat ?? 1440),
+      shortName: form.shortName.trim() || null,
+      aliases: aliasList,
+      tariffNo: toNumber(form.tariffNo) === null ? null : Math.round(toNumber(form.tariffNo)!),
+      reagentCost: toNumber(form.reagentCost),
+      consumablesCost: toNumber(form.consumablesCost),
       method: form.method || null,
       isExternal: form.isExternal,
       separateTube: form.separateTube,
@@ -244,6 +272,24 @@ function TestForm({ detail, onClose, title }: { detail: CatalogTestDetail | null
                   labelEn={t('catalog.tests.fields.reportNameEn')}
                   required={false}
                 />
+                <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
+                  <Field label={t('catalog.tests.fields.shortName')} hint={t('catalog.tests.fields.shortNameHint')} error={fe.shortName}>
+                    {(id) => <Input id={id} ltr className="font-mono" maxLength={30} value={form.shortName} onChange={(e) => set('shortName', e.target.value)} />}
+                  </Field>
+                  <NumberField label={t('catalog.tests.fields.tariffNo')} value={form.tariffNo} onChange={(v) => set('tariffNo', v)} error={fe.tariffNo} step="1" />
+                </div>
+                <Field label={t('catalog.tests.fields.aliases')} hint={t('catalog.tests.fields.aliasesHint')} error={fe.aliases}>
+                  {(id) => <Input id={id} value={form.aliases} onChange={(e) => set('aliases', e.target.value)} placeholder="FBS, سكر صيامي, Glucose fasting" />}
+                </Field>
+                {aliasList.length ? (
+                  <div className="-mt-1 flex flex-wrap gap-1.5">
+                    {aliasList.map((a) => (
+                      <Badge key={a} tone="neutral">
+                        {a}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </FormSection>
 
@@ -289,12 +335,36 @@ function TestForm({ detail, onClose, title }: { detail: CatalogTestDetail | null
               <div className="grid gap-3 sm:grid-cols-4">
                 <NumberField label={t('fields.units')} required value={form.units} onChange={(v) => set('units', v)} error={fe.units} hint={t('catalog.tests.fields.unitsHint')} />
                 <NumberField label={t('fields.fixedPrice')} value={form.fixedPrice} onChange={(v) => set('fixedPrice', v)} error={fe.fixedPrice} hint={t('catalog.tests.fields.fixedPriceHint')} suffix={f.currencyLabel()} />
-                <NumberField label={t('fields.tatHours')} required value={form.tatHours} onChange={(v) => set('tatHours', v)} error={fe.tatHours} suffix={t('common.hoursShort')} step="1" />
+                <NumberField label={t('fields.tatMinutes')} required value={form.tatMinutes} onChange={(v) => set('tatMinutes', v)} error={fe.tatMinutes} suffix={t('common.minutesShort')} step="5" hint={t('catalog.tests.fields.tatHint')} />
                 <NumberField label={t('catalog.tests.fields.sortOrder')} value={form.sortOrder} onChange={(v) => set('sortOrder', v)} step="1" />
               </div>
               <Field label={t('catalog.tests.fields.method')} className="mt-3">
                 {(id) => <Input id={id} value={form.method} onChange={(e) => set('method', e.target.value)} placeholder={t('catalog.tests.fields.methodHint')} />}
               </Field>
+            </FormSection>
+
+            <FormSection title={t('catalog.tests.sections.costs')} description={t('catalog.tests.fields.costHint')}>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <NumberField label={t('catalog.tests.fields.reagentCost')} value={form.reagentCost} onChange={(v) => set('reagentCost', v)} error={fe.reagentCost} suffix={f.currencyLabel()} />
+                <NumberField label={t('catalog.tests.fields.consumablesCost')} value={form.consumablesCost} onChange={(v) => set('consumablesCost', v)} error={fe.consumablesCost} suffix={f.currencyLabel()} />
+              </div>
+              {margin && margin.cost !== null ? (
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    { label: t('catalog.tests.margin.price'), value: f.money(price) },
+                    { label: t('catalog.tests.margin.cost'), value: f.money(margin.cost) },
+                    { label: t('catalog.tests.margin.profit'), value: f.money(margin.profit), tone: (margin.profit ?? 0) < 0 ? 'text-crit' : 'text-ok' },
+                    { label: t('catalog.tests.margin.margin'), value: margin.marginPct === null ? '—' : `${f.number(margin.marginPct)}%`, tone: (margin.marginPct ?? 0) < 0 ? 'text-crit' : 'text-ok' },
+                  ].map((x) => (
+                    <div key={x.label} className="rounded-xl border border-line bg-sunken/40 px-3 py-2">
+                      <div className="text-[11.5px] text-muted">{x.label}</div>
+                      <div className={`text-[15px] font-semibold tabular ${x.tone ?? 'text-ink'}`}>{x.value}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 text-[12px] text-muted">{t('catalog.tests.margin.none')}</p>
+              )}
             </FormSection>
 
             <FormSection title={t('catalog.tests.sections.analytes')} description={t('catalog.tests.analytesHint')} actions={<Badge tone="neutral">{f.number(form.analyteIds.length)}</Badge>}>

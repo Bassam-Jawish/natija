@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { benchDeliverInput, benchDeliveriesQuery, benchReleaseInput } from '@natija/contracts';
 import { forbidden } from '../../lib/errors';
 import { parse } from '../../lib/http';
+import { getLab } from '../../lib/lab';
 import { createReportLink, deliverReport, getOrderReports, getReport, listDeliveries, releaseReport } from './service';
 
 const orderParam = z.object({ orderId: z.string().uuid() });
@@ -17,9 +18,16 @@ export default async function reportRoutes(app: FastifyInstance) {
     return getOrderReports(orderId, version);
   });
 
-  /** Release validated results as a new report version (blocked while a critical call is missing). */
-  app.post('/orders/:orderId/release', { config: { perm: 'results.validate' } }, async (req) => {
+  /**
+   * Release validated results as a new report version (blocked while a critical call is missing).
+   * Labs without a final validation step let whoever verifies results release them too.
+   */
+  app.post('/orders/:orderId/release', { config: { perm: ['results.validate', 'results.verify'] } }, async (req) => {
     const { orderId } = parse(orderParam, req.params);
+    if (!req.auth!.permissions.has('results.validate')) {
+      const lab = await getLab(req.auth!.labId);
+      if (lab.settings.requireFinalValidation !== false) throw forbidden('permission', 'Needs results.validate');
+    }
     return releaseReport(orderId, parse(benchReleaseInput, req.body));
   });
 

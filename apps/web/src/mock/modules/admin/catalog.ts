@@ -5,7 +5,7 @@
  * refused as on the server. Deletes also remove what the database removes by cascade.
  */
 import { z } from 'zod';
-import { formulaVariables, validateFormula } from '@natija/domain';
+import { formulaVariables, roundMoney, validateFormula } from '@natija/domain';
 import {
   CatalogAnalyteInput,
   CatalogContainerInput,
@@ -30,7 +30,7 @@ import {
 } from '@natija/contracts';
 import { AppError, badRequest, conflict, notFound, now } from '../../core/context';
 import { by, find, insert, remove, rows, update, type Row } from '../../core/db';
-import { parse, publish } from '../../core/lib';
+import { getLab, parse, publish } from '../../core/lib';
 import { route } from '../../core/router';
 import { assertUnique, changes, cmp, contains, fieldError, input, inputRows, likeTerm, record, startsWith } from './kit';
 
@@ -150,7 +150,26 @@ export function deleteSimple(kind: SimpleKind, id: string) {
 
 /* ================================================================== tests */
 
-function testOut(t: Row<'tests'>, capColor: string): CatalogTest {
+/** The public payer's unit price, for the public price used in margins. */
+function publicUnitPrice(): number | null {
+  const pub = rows('payerGroups')
+    .filter((p) => p.kind === 'public' && p.isActive)
+    .sort((a, b) => cmp(a.createdAt.getTime(), b.createdAt.getTime()))[0];
+  return pub ? pub.unitPrice : null;
+}
+
+/** Test names and abbreviations reception and the catalog search match. */
+export function testMatches(t: Row<'tests'>, term: string): boolean {
+  return (
+    startsWith(t.code, term) ||
+    contains(t.nameEn, term) ||
+    contains(t.nameAr, term) ||
+    contains(t.shortName ?? '', term) ||
+    t.aliases.some((a) => contains(a, term))
+  );
+}
+
+function testOut(t: Row<'tests'>, capColor: string, unitPrice = publicUnitPrice()): CatalogTest {
   return {
     id: t.id,
     code: t.code,
@@ -158,12 +177,18 @@ function testOut(t: Row<'tests'>, capColor: string): CatalogTest {
     nameEn: t.nameEn,
     reportNameAr: t.reportNameAr,
     reportNameEn: t.reportNameEn,
+    shortName: t.shortName,
+    aliases: t.aliases,
+    tariffNo: t.tariffNo,
     departmentId: t.departmentId,
     sampleTypeId: t.sampleTypeId,
     containerId: t.containerId,
     units: t.units,
     fixedPrice: t.fixedPrice,
-    tatHours: t.tatHours,
+    reagentCost: t.reagentCost,
+    consumablesCost: t.consumablesCost,
+    publicPrice: t.fixedPrice ?? (unitPrice === null ? null : roundMoney(t.units * unitPrice, getLab().currency)),
+    tatMinutes: t.tatMinutes,
     method: t.method,
     isExternal: t.isExternal,
     separateTube: t.separateTube,
@@ -179,14 +204,15 @@ function testOut(t: Row<'tests'>, capColor: string): CatalogTest {
 export function listTests(f: { q?: string; departmentId?: string; active?: 'true' | 'false' | 'all' }): CatalogTest[] {
   const term = f.q ? likeTerm(f.q) : '';
   const out: CatalogTest[] = [];
+  const unitPrice = publicUnitPrice();
   for (const t of rows('tests')) {
     if (f.departmentId && t.departmentId !== f.departmentId) continue;
     if (f.active === 'true' && !t.isActive) continue;
     if (f.active === 'false' && t.isActive) continue;
-    if (f.q && !(startsWith(t.code, term) || contains(t.nameEn, term) || contains(t.nameAr, term))) continue;
+    if (f.q && !testMatches(t, term)) continue;
     const container = find('containers', t.containerId);
     if (!container) continue;
-    out.push(testOut(t, container.capColor));
+    out.push(testOut(t, container.capColor, unitPrice));
   }
   return out.sort((a, b) => cmp(a.sortOrder, b.sortOrder) || cmp(a.code, b.code));
 }

@@ -24,7 +24,10 @@ const CSS = `
 .tube-label .meta { font-size: 6.5pt; white-space: nowrap; }
 .tube-label .no { font-size: 12pt; font-weight: 700; line-height: 1; }
 .tube-label .code { font-family: 'IBM Plex Mono', monospace; font-size: 6.5pt; }
-.tube-label .tests { font-family: 'IBM Plex Mono', monospace; font-size: 5.8pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tube-label .tests { font-family: 'IBM Plex Mono', monospace; font-size: 6pt; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tube-label .tube { font-family: 'IBM Plex Mono', monospace; font-size: 6.8pt; font-weight: 700; line-height: 1.15; padding: 0 0.9mm; border: 0.3mm solid #000; border-radius: 0.6mm; white-space: nowrap; }
+.tube-label.compact svg { height: 12mm; }
+.tube-label.compact .name { font-size: 8.5pt; }
 @media screen {
   .labels-sheet { display: flex; flex-wrap: wrap; gap: 6mm; padding: 6mm; }
   .tube-label { outline: 1px dashed #c3c9d4; }
@@ -35,7 +38,11 @@ const CSS = `
 }
 `;
 
-/** One 50 × 25 mm label per tube: Code 128 of the tube barcode, short name, sex/age, daily number, container and tests. */
+/**
+ * One 50 × 25 mm label per tube: Code 128 of the tube barcode, short name, sex/age and daily
+ * number. The detailed style (lab setting) adds the tube identifier (container and tube n of m)
+ * and the short names of the tests in the tube; the compact one keeps the barcode larger.
+ */
 export default function LabelsPrint() {
   const { orderId = '' } = useParams<{ orderId: string }>();
   const { t } = useTranslation('frontdesk');
@@ -64,8 +71,9 @@ export default function LabelsPrint() {
     );
   }
   if (q.error || !q.data) return <FdErrorState error={q.error} onRetry={() => q.refetch()} />;
-  const { order, patient, labels } = q.data;
+  const { order, patient, labels, style } = q.data;
   const sex = t(`common:common.${patient.sex}`);
+  const compact = style === 'compact';
 
   return (
     <div className="min-h-dvh bg-paper print:bg-white">
@@ -84,30 +92,50 @@ export default function LabelsPrint() {
       </div>
       {labels.length ? (
         <div className="labels-sheet">
-          {labels.map((l) => (
-            <div className="tube-label" key={l.sampleId}>
-              <div className="row">
-                <span className="name" dir="auto">
-                  {patient.shortNameAr}
-                </span>
-                <span className="meta">
-                  {sex} · {f.age(patient.birthDate)}
-                </span>
+          {labels.map((l, i) =>
+            compact ? (
+              <div className="tube-label compact" key={l.sampleId}>
+                <div className="row">
+                  <span className="name" dir="auto">
+                    {patient.shortNameAr}
+                  </span>
+                  <span className="meta">
+                    {sex} · {f.age(patient.birthDate)}
+                  </span>
+                </div>
+                <Barcode value={l.barcode} height={48} barWidth={1.6} showText={false} />
+                <div className="row">
+                  <span className="no ltr-num">{order.dailyNo}</span>
+                  <span className="code ltr-num">{l.barcode}</span>
+                  {order.priority !== 'routine' ? <span className="code">{order.priority.toUpperCase()}</span> : null}
+                </div>
               </div>
-              <Barcode value={l.barcode} height={40} barWidth={1.6} showText={false} />
-              <div className="row">
-                <span className="no ltr-num">{order.dailyNo}</span>
-                <span className="code ltr-num">{l.barcode}</span>
-                <span className="code ltr-num" style={{ fontWeight: 600 }}>
-                  {l.containerCode}
-                </span>
+            ) : (
+              <div className="tube-label" key={l.sampleId}>
+                <div className="row">
+                  <span className="name" dir="auto">
+                    {patient.shortNameAr}
+                  </span>
+                  <span className="meta">
+                    {sex} · {f.age(patient.birthDate)}
+                  </span>
+                </div>
+                <Barcode value={l.barcode} height={40} barWidth={1.6} showText={false} />
+                <div className="row">
+                  <span className="no ltr-num">{order.dailyNo}</span>
+                  <span className="code ltr-num">{l.barcode}</span>
+                  {/* Tube identifier: container and this tube's place in the order. */}
+                  <span className="tube ltr-num" dir="ltr">
+                    {l.containerCode} {i + 1}/{labels.length}
+                  </span>
+                </div>
+                <div className="tests ltr-num" dir="ltr">
+                  {(l.testShortNames.length ? l.testShortNames : l.testCodes).join(' · ')}
+                  {order.priority !== 'routine' ? ` · ${order.priority.toUpperCase()}` : ''}
+                </div>
               </div>
-              <div className="tests ltr-num" dir="ltr">
-                {l.testCodes.join(' ')}
-                {order.priority !== 'routine' ? ` · ${order.priority.toUpperCase()}` : ''}
-              </div>
-            </div>
-          ))}
+            ),
+          )}
         </div>
       ) : (
         <EmptyState title={t('print.noTubes')} />

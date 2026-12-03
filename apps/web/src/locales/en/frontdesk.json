@@ -102,12 +102,15 @@
       "title_one": "This patient may already be registered",
       "title_other": "This patient may already be registered ({{count}} similar records)",
       "hint": "Check before creating a new record. Duplicates split a patient's history.",
-      "use": "Use this patient",
+      "use": "Select and start a new request",
       "reason": {
         "name": "Similar name",
         "birth": "Same birth year",
         "phone": "Same phone"
-      }
+      },
+      "view": "View profile",
+      "lastVisit": "Last visit {{date}}",
+      "noVisits": "No visits yet"
     },
     "tabs": {
       "orders": "Orders",
@@ -115,6 +118,25 @@
       "attachments": "Attachments",
       "details": "Details",
       "merge": "Merge"
+    },
+    "conditions": {
+      "title": "Common conditions",
+      "items": {
+        "diabetes": "Diabetes",
+        "hypertension": "High blood pressure",
+        "heart_disease": "Heart disease",
+        "dyslipidemia": "High cholesterol",
+        "kidney_disease": "Kidney disease",
+        "liver_disease": "Liver disease",
+        "thyroid": "Thyroid disease",
+        "anemia": "Anaemia",
+        "asthma": "Asthma",
+        "anticoagulant": "On blood thinners",
+        "pregnancy": "Pregnant",
+        "cancer": "Cancer",
+        "autoimmune": "Autoimmune disease",
+        "smoker": "Smoker"
+      }
     }
   },
   "patients": {
@@ -448,7 +470,10 @@
     "orderNo": "Your order number",
     "accessCode": "Access code",
     "accessHint": "Enter your access code to see your results",
-    "printed": "Printed {{at}} · {{by}}"
+    "printed": "Printed {{at}} · {{by}}",
+    "conciseTitle": "Order slip",
+    "styleDetailed": "With prices",
+    "styleConcise": "Without prices"
   },
   "errors": {
     "patient_not_found": "Patient not found.",
@@ -505,5 +530,22 @@
     "escHint": "clears the search, then closes",
     "done": "Done",
     "package": "Package"
+  },
+  "idCard": {
+    "button": "Scan ID card",
+    "title": "Read the ID card barcode",
+    "hint": "Scan the barcode on the back of the card (or a passport's machine-readable lines) with the reception scanner. Check what was read before filling the form.",
+    "placeholder": "Waiting for the scanner…",
+    "found": "Read from the card",
+    "apply": "Fill the form",
+    "nothing": "Nothing could be read. Check that the scanner's keyboard language matches the computer's, then scan again.",
+    "birthPlace": "Place of birth",
+    "address": "Address",
+    "format": {
+      "mrz": "Passport lines (MRZ)",
+      "labelled": "Labelled fields",
+      "delimited": "Card fields",
+      "none": "Not recognised"
+    }
   }
 }

@@ -18,6 +18,7 @@ import type {
   MergeResult,
   PatientDetail,
   PatientHistory,
+  PatientCondition,
   PatientListItem,
   duplicateCheckInput,
   mergeInput,
@@ -110,6 +111,7 @@ export async function getPatient(id: string): Promise<PatientDetail> {
     nationalId: p.nationalId,
     address: p.address,
     notes: p.notes,
+    conditions: p.conditions as PatientCondition[],
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
     createdBy: creator ?? null,
@@ -183,6 +185,7 @@ export async function createPatient(input: CreatePatientInput): Promise<PatientD
       nationalId: input.nationalId ?? null,
       address: input.address ?? null,
       notes: input.notes ?? null,
+      conditions: input.conditions ?? [],
       createdBy: userId,
     })
     .returning();
@@ -226,6 +229,10 @@ export async function updatePatient(id: string, input: UpdatePatientInput): Prom
     if ((current[key] ?? null) === (value ?? null)) continue;
     next[key] = value ?? null;
     before[key] = current[key];
+  }
+  if (input.conditions !== undefined && [...input.conditions].sort().join(',') !== [...current.conditions].sort().join(',')) {
+    next.conditions = input.conditions;
+    before.conditions = current.conditions;
   }
   const birth = input.birthDate || input.age ? await resolveBirth(input) : null;
   if (birth && (birth.birthDate !== current.birthDate || birth.estimated !== current.birthDateEstimated)) {
@@ -324,6 +331,7 @@ export async function mergePatients(input: MergePatientsInput): Promise<MergeRes
 
   const fill: Record<string, unknown> = {};
   for (const key of FILLABLE) if (!target[key] && source[key]) fill[key] = source[key];
+  if (source.conditions.some((c) => !target.conditions.includes(c))) fill.conditions = [...new Set([...target.conditions, ...source.conditions])];
   const filled = { ...target, ...fill } as Patient;
   const names = namesOf(filled);
   await tx

@@ -29,6 +29,7 @@
     "invoices": "Invoices",
     "approvals": "Approvals",
     "expenses": "Expenses",
+    "profit": "Profit and loss",
     "analytics": "Reports",
     "labSettings": "Lab settings",
     "catalog": "Test catalog",
@@ -322,7 +323,19 @@
     "confirmPassword": "Repeat the new password",
     "mismatch": "The passwords don't match.",
     "changePassword": "Change password",
-    "passwordChanged": "Password changed. Sign in again."
+    "passwordChanged": "Password changed. Sign in again.",
+    "points": {
+      "title": "My points",
+      "hint": "Points for the work you record: patients, orders, samples, results, reports. The lab sets the points for each action.",
+      "board": "Staff board",
+      "month": "This month",
+      "week": "This week",
+      "rank": "Your place",
+      "rankOf": "{{rank}} of {{of}}",
+      "none": "No points yet this month.",
+      "unavailable": "Points are not available right now.",
+      "since": "since {{date}}"
+    }
   },
   "common": {
     "yes": "Yes",

@@ -76,6 +76,10 @@ function profileOut(lab: typeof labs.$inferSelect): SettingsLabProfile {
       deltaCheckDays: s.deltaCheckDays ?? 365,
       showUsd: !!s.showUsd,
       usdRate: s.usdRate ?? null,
+      requireFinalValidation: s.requireFinalValidation !== false,
+      invoiceStyle: s.invoiceStyle ?? 'detailed',
+      labelStyle: s.labelStyle ?? 'detailed',
+      pointRules: s.pointRules ?? {},
       demo: s.demo,
     },
   };
@@ -122,6 +126,10 @@ export async function updateSettings(input: In<typeof SettingsLabInput>) {
     deltaCheckDays: input.deltaCheckDays,
     showUsd: input.showUsd,
     usdRate: input.usdRate ?? undefined,
+    requireFinalValidation: input.requireFinalValidation,
+    invoiceStyle: input.invoiceStyle,
+    labelStyle: input.labelStyle,
+    pointRules: Object.keys(input.pointRules).length ? input.pointRules : undefined,
   };
   for (const k of Object.keys(next) as Array<keyof LabSettings>) if (next[k] === undefined) delete next[k];
   await db().update(labs).set({ settings: next, updatedAt: new Date() }).where(eq(labs.id, ctx().labId));

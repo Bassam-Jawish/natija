@@ -118,6 +118,22 @@ export function ReportDocument({
             </span>
           ) : null}
         </div>
+        {c.directExam && c.printDirectExam !== false ? (
+          <div className="cul-exam">
+            <b>{LM('report.directExam')}:</b>
+            {(['wbc', 'rbc', 'epithelial', 'gram', 'other'] as const).map((k) => {
+              const v = c.directExam?.[k];
+              if (!v) return null;
+              // Counts are per high-power field.
+              const shown = k !== 'gram' && k !== 'other' && /^\d/.test(v) ? `${v} /HPF` : v;
+              return (
+                <span key={k}>
+                  {LM(`report.${k}`)}: <span className={k === 'gram' || k === 'other' ? undefined : 'ltr'}>{shown}</span>
+                </span>
+              );
+            })}
+          </div>
+        ) : null}
         {c.organisms.map((o) => {
           const rows = [...o.sensitivities].filter((x) => x.result).sort((a, b) => ORDER[a.result!] - ORDER[b.result!] || a.name.localeCompare(b.name));
           return (
@@ -493,6 +509,7 @@ function reportCss(pageLabel: string) {
 .rpt .culture-row td { padding: 2px 0 8px; }
 .rpt .culture { border: 0.6px solid #888; border-radius: 4px; padding: 6px 8px; text-align: left; }
 .rpt .culture .cul-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 9pt; }
+.rpt .culture .cul-exam { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 9pt; margin-top: 4px; }
 .rpt .culture .cul-org { margin-top: 5px; }
 .rpt .culture .cul-org-head { font-size: 9.5pt; margin-bottom: 3px; }
 .rpt .culture .cul-note { font-size: 8.5pt; font-style: italic; margin-bottom: 3px; }

@@ -38,7 +38,7 @@ export type TestInfo = {
   isExternal: boolean;
   isActive: boolean;
   sortOrder: number;
-  tatHours: number;
+  tatMinutes: number;
   analytes: Array<{ id: string; code: string; unit: string | null }>;
 };
 
@@ -82,7 +82,7 @@ export function loadTests(ids: string[]): Map<string, TestInfo> {
       isExternal: t.isExternal,
       isActive: t.isActive,
       sortOrder: t.sortOrder,
-      tatHours: t.tatHours,
+      tatMinutes: t.tatMinutes,
       analytes,
     });
   }

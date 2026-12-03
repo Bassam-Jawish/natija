@@ -30,7 +30,7 @@ export function TatTab({ range }: { range: DateRange }) {
         const testColumns: ColumnDef<AnalyticsTat['byTest'][number], unknown>[] = [
           { header: t('common.code'), accessorKey: 'code', cell: ({ row }) => <Code>{row.original.code}</Code> },
           { header: t('analytics.test'), id: 'name', cell: ({ row }) => bi(row.original, 'name') },
-          { header: t('analytics.tat.target'), accessorKey: 'tatHours', meta: end, cell: ({ row }) => `${f.number(row.original.tatHours)} ${t('common.hoursShort')}` },
+          { header: t('analytics.tat.target'), accessorKey: 'tatMinutes', meta: end, cell: ({ row }) => minutes(row.original.tatMinutes) },
           { header: t('analytics.tests'), accessorKey: 'count', meta: end, cell: ({ row }) => f.number(row.original.count) },
           { header: t('analytics.tat.median'), accessorKey: 'median', meta: end, cell: ({ row }) => minutes(row.original.median) },
           { header: t('analytics.tat.p90'), accessorKey: 'p90', meta: end, cell: ({ row }) => minutes(row.original.p90) },
@@ -79,7 +79,7 @@ export function TatTab({ range }: { range: DateRange }) {
                   ]}
                   xFormat={(v) => f.shortDay(String(v))}
                   labelFormat={(v) => f.date(String(v))}
-                  valueFormat={(v) => f.duration(v)}
+                  valueFormat={(v) => minutes(v)}
                   area={false}
                   yWidth={64}
                 />

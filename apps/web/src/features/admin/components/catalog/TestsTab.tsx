@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlaskConical, Plus, Star } from 'lucide-react';
 import type { CatalogTest } from '@natija/contracts';
-import { normalizeText } from '@natija/domain';
+import { normalizeText, testMargin } from '@natija/domain';
 import { useAuth } from '@/lib/auth';
 import { useFormat } from '@/lib/format';
 import { useBi } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { Button, DataTable, Money, SearchInput, Select, Switch, TubeIcon, type ColumnDef } from '@/components/ui';
 import { useCatalogTests, useLookups } from '../../api';
 import { ActiveBadge, Code, FilterBar } from '../common';
@@ -39,6 +40,9 @@ export function TestsTab() {
         x.code.toLowerCase().startsWith(raw) ||
         x.nameEn.toLowerCase().includes(raw) ||
         normalizeText(x.nameAr).includes(term) ||
+        (x.shortName ?? '').toLowerCase().startsWith(raw) ||
+        x.aliases.some((a) => a.toLowerCase().includes(raw) || normalizeText(a).includes(term)) ||
+        String(x.tariffNo ?? '') === raw ||
         (x.method ?? '').toLowerCase().includes(raw)
       );
     });
@@ -100,9 +104,21 @@ export function TestsTab() {
         size: 120,
       },
       {
-        accessorKey: 'tatHours',
+        id: 'margin',
+        header: t('catalog.tests.cols.margin'),
+        cell: ({ row }) => {
+          const x = row.original;
+          const m = x.publicPrice === null ? null : testMargin(x.publicPrice, x.reagentCost, x.consumablesCost);
+          if (!m || m.marginPct === null) return <span className="text-faint">—</span>;
+          return <span className={cn('tabular ltr-num', m.marginPct < 0 ? 'text-crit' : m.marginPct < 30 ? 'text-warn' : 'text-ok')}>{f.number(m.marginPct)}%</span>;
+        },
+        meta: { align: 'end' },
+        size: 80,
+      },
+      {
+        accessorKey: 'tatMinutes',
         header: t('catalog.tests.cols.tat'),
-        cell: ({ row }) => <span className="tabular ltr-num text-ink-2">{t('catalog.tests.hours', { n: f.number(row.original.tatHours) })}</span>,
+        cell: ({ row }) => <span className="tabular ltr-num text-ink-2">{t('catalog.tests.minutes', { n: f.number(row.original.tatMinutes) })}</span>,
         meta: { align: 'end' },
         size: 80,
       },

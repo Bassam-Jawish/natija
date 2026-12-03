@@ -49,7 +49,7 @@ import {
   toast,
   Tooltip,
 } from '@/components/ui';
-import { benchApi, benchKeys, useBenchMeta } from './api';
+import { benchApi, benchKeys, useBenchMeta, useCanRelease } from './api';
 import { ltr, TubeCell, useBenchError, useSignedAction } from './components/common';
 import { DeliverActions } from './components/DeliverActions';
 import { AmendDialog, CommentDialog, CriticalCallDialog, ResultHistoryDrawer } from './components/ResultDialogs';
@@ -480,6 +480,7 @@ export function OrderReportsPanel({ orderId }: { orderId: string }) {
   const f = useFormat();
   const bi = useBi();
   const { can } = useAuth();
+  const canRelease = useCanRelease();
   const errorMessage = useBenchError();
   const invalidate = useInvalidateBench();
   const query = useQuery({ queryKey: benchKeys.orderReports(orderId), queryFn: () => benchApi.orderReports(orderId) });
@@ -497,7 +498,7 @@ export function OrderReportsPanel({ orderId }: { orderId: string }) {
   const { report, versions, deliveries, releasable } = query.data;
   const origin = window.location.origin;
   const releaseButton =
-    can('results.validate') && releasable.validated > 0 ? (
+    canRelease && releasable.validated > 0 ? (
       <Tooltip content={releasable.criticalUncalled ? t('critical.releaseBlocked') : null}>
         <span>
           <Button variant="primary" size="sm" disabled={releasable.criticalUncalled > 0} loading={release.isPending} onClick={() => release.mutate()}>

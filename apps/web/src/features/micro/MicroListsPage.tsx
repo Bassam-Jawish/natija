@@ -31,7 +31,8 @@ import { useTabParam } from '@/features/admin/components/common';
 import { microApi, microKeys, useMicroLists } from './api';
 
 const TABS = ['antibiotics', 'organisms', 'specimens'] as const;
-type Kind = (typeof TABS)[number];
+export type MicroListKind = (typeof TABS)[number];
+type Kind = MicroListKind;
 
 /** Settings → Microbiology: antibiotics (with breakpoints and trade names), bacteria and culture specimens. */
 export default function MicroListsPage() {
@@ -49,6 +50,13 @@ export default function MicroListsPage() {
       void qc.invalidateQueries({ queryKey: microKeys.lists });
       toast.success(t('lists.deleted'));
     },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+  // The "in use" switch on each row saves the row as it is with the new flag.
+  const toggle = useMutation({
+    mutationFn: (d: { kind: Kind; row: Record<string, unknown>; isActive: boolean }) =>
+      microApi.update(d.kind, String(d.row.id), { ...fromDraft(d.kind, toDraft(d.kind, d.row)), isActive: d.isActive }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: microKeys.lists }),
     onError: (err) => toast.error(errorMessage(err)),
   });
   const data = lists.data;
@@ -103,6 +111,7 @@ export default function MicroListsPage() {
               rows={data.antibiotics.filter((a) => match(a.name, a.code, a.tradeNames, a.drugClass))}
               onEdit={(row) => setEditing({ kind: 'antibiotics', row })}
               onDelete={(row) => setDeleting({ kind: 'antibiotics', id: row.id, name: row.name })}
+              onToggle={(row, isActive) => toggle.mutate({ kind: 'antibiotics', row, isActive })}
             />
           </TabsContent>
           <TabsContent value="organisms">
@@ -110,6 +119,7 @@ export default function MicroListsPage() {
               rows={data.organisms.filter((o) => match(o.name, o.code, o.nameAr))}
               onEdit={(row) => setEditing({ kind: 'organisms', row })}
               onDelete={(row) => setDeleting({ kind: 'organisms', id: row.id, name: row.name })}
+              onToggle={(row, isActive) => toggle.mutate({ kind: 'organisms', row, isActive })}
             />
           </TabsContent>
           <TabsContent value="specimens">
@@ -121,7 +131,7 @@ export default function MicroListsPage() {
           </TabsContent>
         </Tabs>
       ) : null}
-      {editing ? <Editor kind={editing.kind} row={editing.row} onClose={() => setEditing(null)} /> : null}
+      {editing ? <MicroListEditor kind={editing.kind} row={editing.row} onClose={() => setEditing(null)} /> : null}
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(v) => !v && setDeleting(null)}
@@ -154,7 +164,9 @@ function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => 
   );
 }
 
-function AntibioticsTable({ rows, onEdit, onDelete }: { rows: MicroAntibioticRow[]; onEdit: (r: MicroAntibioticRow) => void; onDelete: (r: MicroAntibioticRow) => void }) {
+type RowProps<R> = { rows: R[]; onEdit: (r: R) => void; onDelete: (r: R) => void; onToggle: (r: R, isActive: boolean) => void };
+
+function AntibioticsTable({ rows, onEdit, onDelete, onToggle }: RowProps<MicroAntibioticRow>) {
   const { t } = useTranslation('micro');
   return (
     <Card padded={false}>
@@ -168,6 +180,8 @@ function AntibioticsTable({ rows, onEdit, onDelete }: { rows: MicroAntibioticRow
               <Th>{t('lists.antibiotic.group')}</Th>
               <Th className="ltr-num">{t('lists.antibiotic.rShort')}</Th>
               <Th className="ltr-num">{t('lists.antibiotic.sShort')}</Th>
+              <Th>{t('lists.antibiotic.sort')}</Th>
+              <Th>{t('lists.antibiotic.active')}</Th>
               <Th />
             </tr>
           </thead>
@@ -196,6 +210,10 @@ function AntibioticsTable({ rows, onEdit, onDelete }: { rows: MicroAntibioticRow
                 </td>
                 <td className="px-3 py-2 font-semibold text-crit tabular">{a.resistantMax ?? '—'}</td>
                 <td className="px-3 py-2 font-semibold text-ok tabular">{a.susceptibleMin ?? '—'}</td>
+                <td className="px-3 py-2 tabular text-muted">{a.sortOrder}</td>
+                <td className="px-3 py-2">
+                  <Switch checked={a.isActive} onCheckedChange={(v) => onToggle(a, v)} aria-label={t('lists.antibiotic.active')} />
+                </td>
                 <td className="px-3 py-2">
                   <RowActions onEdit={() => onEdit(a)} onDelete={() => onDelete(a)} />
                 </td>
@@ -208,7 +226,7 @@ function AntibioticsTable({ rows, onEdit, onDelete }: { rows: MicroAntibioticRow
   );
 }
 
-function OrganismsTable({ rows, onEdit, onDelete }: { rows: MicroOrganismRow[]; onEdit: (r: MicroOrganismRow) => void; onDelete: (r: MicroOrganismRow) => void }) {
+function OrganismsTable({ rows, onEdit, onDelete, onToggle }: RowProps<MicroOrganismRow>) {
   const { t } = useTranslation('micro');
   return (
     <Card padded={false}>
@@ -221,6 +239,8 @@ function OrganismsTable({ rows, onEdit, onDelete }: { rows: MicroOrganismRow[]; 
               <Th>{t('lists.organism.gram')}</Th>
               <Th>{t('lists.organism.group')}</Th>
               <Th>{t('lists.organism.uses')}</Th>
+              <Th>{t('lists.organism.sort')}</Th>
+              <Th>{t('lists.organism.active')}</Th>
               <Th />
             </tr>
           </thead>
@@ -239,6 +259,10 @@ function OrganismsTable({ rows, onEdit, onDelete }: { rows: MicroOrganismRow[]; 
                 </td>
                 <td className="px-3 py-2 text-ink-2">{t(`groups.${o.breakpointGroup}`)}</td>
                 <td className="px-3 py-2 tabular text-muted">{o.useCount}</td>
+                <td className="px-3 py-2 tabular text-muted">{o.sortOrder}</td>
+                <td className="px-3 py-2">
+                  <Switch checked={o.isActive} onCheckedChange={(v) => onToggle(o, v)} aria-label={t('lists.organism.active')} />
+                </td>
                 <td className="px-3 py-2">
                   <RowActions onEdit={() => onEdit(o)} onDelete={() => onDelete(o)} />
                 </td>
@@ -333,18 +357,35 @@ function fromDraft(kind: Kind, d: Draft): Record<string, unknown> {
   return { code: String(d.code).trim(), nameAr: String(d.nameAr).trim(), nameEn: String(d.nameEn).trim(), isActive: !!d.isActive, sortOrder: num(d.sortOrder) ?? 0 };
 }
 
-function Editor({ kind, row, onClose }: { kind: Kind; row: Record<string, unknown> | null; onClose: () => void }) {
+/**
+ * Add or edit one antibiotic, bacteria or specimen. Also opened from the culture form ("Add new
+ * bacteria", "Add new antibiotic"), which passes starting values and takes the saved row back.
+ */
+export function MicroListEditor({
+  kind,
+  row,
+  initial,
+  onClose,
+  onSaved,
+}: {
+  kind: Kind;
+  row: Record<string, unknown> | null;
+  initial?: Record<string, unknown>;
+  onClose: () => void;
+  onSaved?: (saved: { id?: string } & Record<string, unknown>) => void;
+}) {
   const { t } = useTranslation('micro');
   const qc = useQueryClient();
   const errorMessage = useErrorMessage();
-  const [d, setD] = useState<Draft>(() => toDraft(kind, row));
+  const [d, setD] = useState<Draft>(() => toDraft(kind, row ?? (initial ? { ...EMPTY[kind], ...initial } : null)));
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const set = (k: string, v: string | boolean) => setD((x) => ({ ...x, [k]: v }));
   const save = useMutation({
     mutationFn: () => (row ? microApi.update(kind, String(row.id), fromDraft(kind, d)) : microApi.create(kind, fromDraft(kind, d))),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       void qc.invalidateQueries({ queryKey: microKeys.lists });
       toast.success(t('lists.saved'));
+      onSaved?.((saved ?? {}) as { id?: string } & Record<string, unknown>);
       onClose();
     },
     onError: (err) => {

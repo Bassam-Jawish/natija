@@ -246,11 +246,13 @@ export function useMinutes() {
   return useCallback(
     (m: number | null | undefined) => {
       if (m === null || m === undefined) return '—';
+      // Turnaround is read in minutes; long ones also show days and hours.
       const total = Math.round(m);
-      if (total < 1440) return f.duration(total);
+      const base = `${f.number(total)} ${t('common.minutesShort')}`;
+      if (total < 1440) return base;
       const days = Math.floor(total / 1440);
       const hours = Math.floor((total % 1440) / 60);
-      return t('common.daysHours', { d: f.number(days), h: f.number(hours) });
+      return `${base} (${t('common.daysHours', { d: f.number(days), h: f.number(hours) })})`;
     },
     [f, t],
   );

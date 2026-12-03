@@ -8,6 +8,7 @@ import {
   orderItems,
   packages,
   packageTests,
+  payerGroups,
   referenceRanges,
   rejectionReasons,
   results,
@@ -17,7 +18,7 @@ import {
   tests,
   users,
 } from '@natija/db';
-import { formulaVariables, validateFormula } from '@natija/domain';
+import { formulaVariables, roundMoney, validateFormula } from '@natija/domain';
 import type {
   CatalogAnalyte,
   CatalogAnalyteDetail,
@@ -40,6 +41,7 @@ import type {
   CatalogTestInput,
 } from '@natija/contracts';
 import { ctx, db } from '../../db';
+import { getLab } from '../../lib/lab';
 import { AppError, badRequest, conflict, notFound } from '../../lib/errors';
 import { publish } from '../../lib/events';
 import { changes, countRows, fieldError, record, rowsOf, inSequence } from '../audit/kit';
@@ -168,12 +170,17 @@ const testColumns = {
   nameEn: tests.nameEn,
   reportNameAr: tests.reportNameAr,
   reportNameEn: tests.reportNameEn,
+  shortName: tests.shortName,
+  aliases: tests.aliases,
+  tariffNo: tests.tariffNo,
   departmentId: tests.departmentId,
   sampleTypeId: tests.sampleTypeId,
   containerId: tests.containerId,
   units: tests.units,
   fixedPrice: tests.fixedPrice,
-  tatHours: tests.tatHours,
+  reagentCost: tests.reagentCost,
+  consumablesCost: tests.consumablesCost,
+  tatMinutes: tests.tatMinutes,
   method: tests.method,
   isExternal: tests.isExternal,
   separateTube: tests.separateTube,
@@ -185,6 +192,18 @@ const testColumns = {
   analyteCount: sql<number>`(select count(*)::int from test_analytes ta where ta.test_id = "tests"."id")`,
 };
 
+/** Adds the public price (fixed price, or units × the public payer's unit price) for margins. */
+async function withPublicPrice<T extends { units: number; fixedPrice: number | null }>(rows: T[]): Promise<Array<T & { publicPrice: number | null }>> {
+  const [pub] = await db()
+    .select({ unitPrice: payerGroups.unitPrice })
+    .from(payerGroups)
+    .where(and(eq(payerGroups.kind, 'public'), eq(payerGroups.isActive, true)))
+    .orderBy(asc(payerGroups.createdAt))
+    .limit(1);
+  const { currency } = await getLab(ctx().labId);
+  return rows.map((r) => ({ ...r, publicPrice: r.fixedPrice ?? (pub ? roundMoney(r.units * pub.unitPrice, currency) : null) }));
+}
+
 export async function listTests(f: { q?: string; departmentId?: string; active?: 'true' | 'false' | 'all' }): Promise<CatalogTest[]> {
   const where: SQL[] = [];
   if (f.departmentId) where.push(eq(tests.departmentId, f.departmentId));
@@ -192,18 +211,29 @@ export async function listTests(f: { q?: string; departmentId?: string; active?:
   if (f.active === 'false') where.push(eq(tests.isActive, false));
   if (f.q) {
     const term = f.q.replace(/[%_]/g, '');
-    where.push(or(ilike(tests.code, `${term}%`), ilike(tests.nameEn, `%${term}%`), ilike(tests.nameAr, `%${term}%`))!);
+    where.push(
+      or(
+        ilike(tests.code, `${term}%`),
+        ilike(tests.nameEn, `%${term}%`),
+        ilike(tests.nameAr, `%${term}%`),
+        ilike(tests.shortName, `%${term}%`),
+        sql`exists (select 1 from unnest(${tests.aliases}) as alias where alias ilike ${`%${term}%`})`,
+      )!,
+    );
   }
-  return db()
+  const rows = await db()
     .select(testColumns)
     .from(tests)
     .innerJoin(containers, eq(containers.id, tests.containerId))
     .where(where.length ? and(...where) : undefined)
     .orderBy(asc(tests.sortOrder), asc(tests.code));
+  return withPublicPrice(rows);
 }
 
 export async function getTest(id: string): Promise<CatalogTestDetail> {
-  const [row] = await db().select(testColumns).from(tests).innerJoin(containers, eq(containers.id, tests.containerId)).where(eq(tests.id, id));
+  const [found] = await db().select(testColumns).from(tests).innerJoin(containers, eq(containers.id, tests.containerId)).where(eq(tests.id, id));
+  if (!found) throw notFound();
+  const [row] = await withPublicPrice([found]);
   if (!row) throw notFound();
   const [analyteRows, packageRows, ordered] = await inSequence([
     () => db()

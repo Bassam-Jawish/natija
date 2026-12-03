@@ -3,8 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Save } from 'lucide-react';
 import type { SettingsLabProfile } from '@natija/contracts';
+import { DEFAULT_POINTS, POINT_ACTIONS } from '@natija/domain';
 import { api } from '@/lib/api';
-import { Button, Card, Field, RadioGroup, Segmented, Switch, Textarea, toast } from '@/components/ui';
+import { Button, Card, Field, Input, RadioGroup, Segmented, Switch, Textarea, toast } from '@/components/ui';
 import { NumberField, numText, toNumber, useAdminError, useFieldErrors } from '../common';
 import { useLabSaved } from './use-lab';
 
@@ -20,6 +21,11 @@ type Draft = {
   deltaCheckDays: string;
   showUsd: boolean;
   usdRate: string;
+  requireFinalValidation: boolean;
+  invoiceStyle: 'detailed' | 'concise';
+  labelStyle: 'detailed' | 'compact';
+  /** Points per action as typed; empty means the default. */
+  pointRules: Record<string, string>;
 };
 
 const toDraft = (s: Settings): Draft => ({
@@ -33,6 +39,10 @@ const toDraft = (s: Settings): Draft => ({
   deltaCheckDays: numText(s.deltaCheckDays),
   showUsd: s.showUsd,
   usdRate: numText(s.usdRate),
+  requireFinalValidation: s.requireFinalValidation ?? true,
+  invoiceStyle: s.invoiceStyle ?? 'detailed',
+  labelStyle: s.labelStyle ?? 'detailed',
+  pointRules: Object.fromEntries(Object.entries(s.pointRules ?? {}).map(([k, v]) => [k, String(v)])),
 });
 
 /** Shared by the report and workflow tabs: each edits its own fields and saves the full settings object. */
@@ -51,6 +61,12 @@ function useSettingsDraft(profile: SettingsLabProfile) {
         reportFooterEn: draft.reportFooterEn.trim() || null,
         deltaCheckDays: toNumber(draft.deltaCheckDays) ?? 0,
         usdRate: toNumber(draft.usdRate),
+        pointRules: Object.fromEntries(
+          Object.entries(draft.pointRules).flatMap(([k, v]) => {
+            const n = toNumber(v);
+            return n === null || n < 0 ? [] : [[k, n]];
+          }),
+        ),
       }),
     onSuccess: async (p) => {
       toast.success(t('common.saved'));
@@ -112,6 +128,26 @@ export function ReportSettingsForm({ profile }: { profile: SettingsLabProfile })
             ]}
           />
         </Row>
+        <Row title={t('settings.reports.receipt')} hint={t('settings.reports.receiptHint')}>
+          <RadioGroup
+            value={draft.invoiceStyle}
+            onValueChange={(v) => update('invoiceStyle', v)}
+            options={[
+              { value: 'detailed', label: t('settings.reports.receiptDetailed'), hint: t('settings.reports.receiptDetailedHint') },
+              { value: 'concise', label: t('settings.reports.receiptConcise'), hint: t('settings.reports.receiptConciseHint') },
+            ]}
+          />
+        </Row>
+        <Row title={t('settings.reports.labels')} hint={t('settings.reports.labelsHint')}>
+          <RadioGroup
+            value={draft.labelStyle}
+            onValueChange={(v) => update('labelStyle', v)}
+            options={[
+              { value: 'detailed', label: t('settings.reports.labelsDetailed'), hint: t('settings.reports.labelsDetailedHint') },
+              { value: 'compact', label: t('settings.reports.labelsCompact'), hint: t('settings.reports.labelsCompactHint') },
+            ]}
+          />
+        </Row>
         <Row title={t('settings.reports.footer')} hint={t('settings.reports.footerHint')}>
           <div className="grid w-full gap-3">
             <Field label={t('settings.reports.footerAr')}>
@@ -154,6 +190,13 @@ export function WorkflowSettingsForm({ profile }: { profile: SettingsLabProfile 
         </Row>
         <Row title={t('settings.workflow.collection')} hint={t('settings.workflow.collectionHint')}>
           <Switch checked={draft.requireCollectionStep} onCheckedChange={(v) => update('requireCollectionStep', v)} label={draft.requireCollectionStep ? t('common.active') : t('common.inactive')} />
+        </Row>
+        <Row title={t('settings.workflow.finalValidation')} hint={t('settings.workflow.finalValidationHint')}>
+          <Switch
+            checked={draft.requireFinalValidation}
+            onCheckedChange={(v) => update('requireFinalValidation', v)}
+            label={draft.requireFinalValidation ? t('common.active') : t('common.inactive')}
+          />
         </Row>
         <Row title={t('settings.workflow.deltaDays')} hint={t('settings.workflow.deltaDaysHint')}>
           <NumberField
@@ -209,6 +252,47 @@ export function WorkflowSettingsForm({ profile }: { profile: SettingsLabProfile 
           </div>
         </Row>
         <SaveRow dirty={dirty} busy={save.isPending} onReset={reset} disabled={!!daysError || !!rateError} />
+      </Card>
+    </form>
+  );
+}
+
+/** Points each action earns on the staff points board; an empty box keeps the default. */
+export function PointsSettingsForm({ profile }: { profile: SettingsLabProfile }) {
+  const { t } = useTranslation('admin');
+  const { draft, update, dirty, save, reset } = useSettingsDraft(profile);
+  const bad = POINT_ACTIONS.some((a) => {
+    const v = draft.pointRules[a];
+    if (v === undefined || v.trim() === '') return false;
+    const n = toNumber(v);
+    return n === null || n < 0 || n > 1000;
+  });
+  return (
+    <form
+      className="mt-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (dirty && !bad) save.mutate();
+      }}
+    >
+      <Card title={t('settings.points.title')} description={t('settings.points.description')}>
+        <div className="grid gap-x-8 gap-y-2.5 pb-3 sm:grid-cols-2">
+          {POINT_ACTIONS.map((a) => (
+            <label key={a} className="flex items-center justify-between gap-3 border-b border-line/60 py-1.5">
+              <span className="text-[13px] text-ink-2">{t(`points.actions.${a}`)}</span>
+              <Input
+                className="w-24 text-center tabular"
+                ltr
+                inputMode="decimal"
+                value={draft.pointRules[a] ?? ''}
+                placeholder={String(DEFAULT_POINTS[a])}
+                aria-label={t(`points.actions.${a}`)}
+                onChange={(e) => update('pointRules', { ...draft.pointRules, [a]: e.target.value.replace(/[^\d.]/g, '') })}
+              />
+            </label>
+          ))}
+        </div>
+        <SaveRow dirty={dirty} busy={save.isPending} onReset={reset} disabled={bad} />
       </Card>
     </form>
   );

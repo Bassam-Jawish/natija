@@ -145,7 +145,24 @@
     "locked": "This culture is validated. Change it with an amendment.",
     "noOrganism": "Choose the organism that grew.",
     "breakpointNote": "Limits shown are this lab's list. Check them with your microbiologist.",
-    "noAgents": "No antibiotics for this group. Show all antibiotics, or add them in Settings, Microbiology."
+    "noAgents": "No antibiotics for this group. Show all antibiotics, or add them in Settings, Microbiology.",
+    "directExam": "Direct examination",
+    "showDirectExam": "Direct exam",
+    "showNotes": "Notes",
+    "wbc": "WBC (pus cells)",
+    "rbc": "RBC",
+    "perHpf": "/HPF",
+    "epithelial": "Epithelial cells",
+    "gram": "Gram stain",
+    "gramPlaceholder": "e.g. Gram-negative bacilli",
+    "other": "Other findings",
+    "otherPlaceholder": "Casts, crystals, yeast cells…",
+    "printDirectExam": "Print the direct exam",
+    "rBelow": "R (below)",
+    "sOver": "S (over)",
+    "legend": "S = Sensitive · I = Intermediate · R = Resistant",
+    "addBacteria": "Add new bacteria",
+    "addAntibiotic": "Add new antibiotic"
   },
   "report": {
     "specimen": "Specimen",
@@ -159,6 +176,12 @@
     "intermediate": "Intermediate",
     "resistant": "Resistant",
     "remarks": "Remarks",
-    "incubation": "Incubation"
+    "incubation": "Incubation",
+    "directExam": "Direct examination",
+    "wbc": "WBC",
+    "rbc": "RBC",
+    "epithelial": "Epithelial cells",
+    "gram": "Gram stain",
+    "other": "Other"
   }
 }

@@ -82,9 +82,18 @@ export const CatalogTestInput = z.object({
   departmentId: uuid,
   sampleTypeId: uuid,
   containerId: uuid,
+  /** Abbreviation for tube labels. */
+  shortName: optText(30),
+  /** Other names and abbreviations reception can search with. */
+  aliases: z.array(z.string().trim().min(1).max(120)).max(30).default([]),
+  tariffNo: z.number().int().min(1).max(10_000).nullish().transform((v) => v ?? null),
   units: z.number().min(0).max(100_000),
   fixedPrice: optNumber(0, 1_000_000_000_000),
-  tatHours: z.number().int().min(1).max(24 * 120),
+  /** Cost of reagents and of consumables per test, for the margin estimate. */
+  reagentCost: optNumber(0, 1_000_000_000_000),
+  consumablesCost: optNumber(0, 1_000_000_000_000),
+  /** Turnaround target in minutes. */
+  tatMinutes: z.number().int().min(1).max(60 * 24 * 120),
   method: optText(200),
   isExternal: z.boolean().default(false),
   separateTube: z.boolean().default(false),
@@ -173,12 +182,19 @@ export type CatalogTest = {
   nameEn: string;
   reportNameAr: string | null;
   reportNameEn: string | null;
+  shortName: string | null;
+  aliases: string[];
+  tariffNo: number | null;
   departmentId: string;
   sampleTypeId: string;
   containerId: string;
   units: number;
   fixedPrice: number | null;
-  tatHours: number;
+  reagentCost: number | null;
+  consumablesCost: number | null;
+  /** Public price (units × the public payer's unit price, or the fixed price), for margins. */
+  publicPrice: number | null;
+  tatMinutes: number;
   method: string | null;
   isExternal: boolean;
   separateTube: boolean;
@@ -411,6 +427,14 @@ export const SettingsLabInput = z.object({
   deltaCheckDays: z.number().int().min(1).max(3650),
   showUsd: z.boolean(),
   usdRate: optNumber(0, 10_000_000),
+  /** Off: verifying a result also validates it (no separate final authorization). */
+  requireFinalValidation: z.boolean().default(true),
+  /** Receipt at reception: with prices, or the test list only. */
+  invoiceStyle: z.enum(['detailed', 'concise']).default('detailed'),
+  /** Tube labels: tube identifier and short test names, or the barcode only. */
+  labelStyle: z.enum(['detailed', 'compact']).default('detailed'),
+  /** Points per audited action for the staff points board (empty: the defaults). */
+  pointRules: z.record(z.string().max(60), z.number().min(0).max(1000)).default({}),
 });
 /** The SVG text; the 100 KB limit is checked on its UTF-8 size by the server. */
 export const SettingsLogoInput = z.object({ svg: z.string().min(1).max(250_000) });
@@ -637,7 +661,7 @@ export type AnalyticsTat = {
   overall: AnalyticsTatStats & { mean: number | null };
   phases: { collectToReceive: number | null; receiveToResult: number | null; resultToValidate: number | null };
   byDepartment: Array<AnalyticsTatStats & { departmentId: string; code: string; nameAr: string; nameEn: string }>;
-  byTest: Array<AnalyticsTatStats & { testId: string; code: string; nameAr: string; nameEn: string; tatHours: number }>;
+  byTest: Array<AnalyticsTatStats & { testId: string; code: string; nameAr: string; nameEn: string; tatMinutes: number }>;
   byDay: Array<AdminDayPoint & { count: number; median: number | null; p90: number | null }>;
   histogram: Array<{ bucket: string; count: number }>;
 };
@@ -704,7 +728,92 @@ export type AnalyticsInstruments = {
 };
 export type AnalyticsDoctors = { items: DoctorReferral[]; totals: { orders: number; patients: number; tests: number; revenue: number | null }; walkIn: DoctorReferral };
 
-export const ANALYTICS_REPORTS = ['tat', 'volume', 'revenue', 'productivity', 'rejections', 'instruments', 'doctors'] as const;
+/** Weekly metrics: weeks run Saturday to Friday in the lab's time zone. */
+export const WEEK_STARTS_ON = 6;
+export const analyticsWeeklyQuery = z.object({ weeks: z.coerce.number().int().min(2).max(26).default(12) });
+export type AnalyticsWeek = {
+  weekStart: string;
+  weekEnd: string;
+  /** Days of the week counted so far: 7, or fewer for the current week. */
+  days: number;
+  orders: number;
+  patients: number;
+  newPatients: number;
+  tests: number;
+  /** Order lines validated in the week. */
+  completed: number;
+  tatMedian: number | null;
+  onTimePct: number | null;
+  /** Money only for users who can read finance. */
+  revenue: number | null;
+  collected: number | null;
+  expenses: number | null;
+};
+export type AnalyticsWeekly = { weekStartsOn: number; today: string; weeks: AnalyticsWeek[] };
+
+/** Points per user: counts of attributed actions in the range, weighted by the lab's point rules. */
+export type StaffPoints = {
+  userId: string;
+  nameAr: string | null;
+  nameEn: string | null;
+  counts: Record<string, number>;
+  points: number;
+  rank: number;
+};
+export type AnalyticsPoints = { from: string; to: string; rules: Record<string, number>; users: StaffPoints[]; totals: { points: number; actions: number } };
+export type MyPoints = {
+  from: string;
+  to: string;
+  rules: Record<string, number>;
+  me: StaffPoints | null;
+  /** Staff with points in the range. */
+  staff: number;
+  thisWeek: number;
+};
+
+/** Profit and loss: test revenue against reagent and consumables cost and the lab's expenses. */
+export type FinanceProfitLine = { revenue: number; cost: number; profit: number; marginPct: number | null };
+export type FinanceProfit = {
+  from: string;
+  to: string;
+  revenue: {
+    billed: number;
+    discounts: number;
+    net: number;
+    patientShare: number;
+    insurerShare: number;
+    collected: number;
+    refunds: number;
+    patients: number;
+    perPatient: number | null;
+    tests: number;
+    perTest: number | null;
+  };
+  costs: {
+    reagents: number;
+    consumables: number;
+    /** Cost of tests whose catalog entry has no cost, estimated from the margin of costed tests. */
+    estimated: number;
+    total: number;
+    costedTests: number;
+    estimatedTests: number;
+    /** Cost as a share of revenue used for the estimate (department, else lab-wide). */
+    costRatioPct: number | null;
+  };
+  grossProfit: number;
+  grossMarginPct: number | null;
+  expenses: number;
+  expensesByCategory: Array<{ categoryId: string; nameAr: string; nameEn: string; amount: number }>;
+  netProfit: number;
+  netMarginPct: number | null;
+  /** Money collected less money spent. */
+  cashProfit: number;
+  byDepartment: Array<FinanceProfitLine & { departmentId: string; code: string; nameAr: string; nameEn: string; tests: number }>;
+  byTest: Array<FinanceProfitLine & { testId: string; code: string; nameAr: string; nameEn: string; tests: number; unitCost: number | null; estimated: boolean }>;
+  byDay: Array<{ date: string; revenue: number; cost: number; expenses: number; net: number }>;
+};
+
+export const ANALYTICS_REPORTS = ['tat', 'volume', 'revenue', 'productivity', 'rejections', 'instruments', 'doctors', 'weekly', 'points'] as const;
 export type AnalyticsReport = (typeof ANALYTICS_REPORTS)[number];
 
 /* ================================================================== audit & outbox */

@@ -10,3 +10,6 @@ export * from './qc';
 export * from './license';
 export * from './license-key';
 export * from './micro';
+export * from './idcard';
+export * from './points';
+export * from './profit';

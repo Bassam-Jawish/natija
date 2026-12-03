@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Syringe,
   TestTubes,
+  TrendingUp,
   UserPlus,
   Users,
   Wallet,
@@ -89,6 +90,7 @@ export const NAV: NavGroup[] = [
       { to: '/finance/invoices', labelKey: 'nav.invoices', icon: Receipt, perms: ['finance.read'] },
       { to: '/finance/approvals', labelKey: 'nav.approvals', icon: BadgeCheck, perms: ['finance.approve'] },
       { to: '/finance/expenses', labelKey: 'nav.expenses', icon: Coins, perms: ['finance.expenses'] },
+      { to: '/finance/profit', labelKey: 'nav.profit', icon: TrendingUp, perms: ['finance.read'] },
     ],
   },
   {

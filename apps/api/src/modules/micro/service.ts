@@ -206,6 +206,9 @@ export function normalizeCulture(input: CultureResult): CultureData {
     remarks: input.remarks,
     printRemarks: input.printRemarks,
     printTradeNames: input.printTradeNames,
+    // Only kept when something was written.
+    directExam: input.directExam && Object.values(input.directExam).some((v) => v) ? input.directExam : null,
+    printDirectExam: input.printDirectExam ?? true,
   };
 }
 

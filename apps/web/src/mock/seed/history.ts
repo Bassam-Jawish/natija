@@ -62,7 +62,7 @@ type Ev = { at: number; seq: number; actor: Actor; kind: string; job: Job };
 type LabDef = (typeof LABS)[number];
 
 type AnalyteInfo = { id: string; code: string; type: AnalyteMeta['type']; decimals: number; options: string[]; ranges: RangeRow[] };
-type TestInfo = { id: string; code: string; departmentId: string | null; tatHours: number; analyteCodes: string[] };
+type TestInfo = { id: string; code: string; departmentId: string | null; tatMinutes: number; analyteCodes: string[] };
 type Doctor = { id: string; nameAr: string; specialtyEn: string | null; phone: string | null };
 
 type World = {
@@ -203,7 +203,7 @@ async function loadWorld(labId: string, def: LabDef, todayStart: number, stopAt:
       analyteMap.set(a.code, { id: a.id, code: a.code, type: a.resultType, decimals: a.decimals, options: a.options, ranges: by('referenceRanges', 'analyteId', a.id) });
     }
     const testMap = new Map<string, TestInfo>(
-      form.tests.map((t) => [t.code, { id: t.id, code: t.code, departmentId: t.departmentId, tatHours: t.tatHours, analyteCodes: t.analyteCodes }]),
+      form.tests.map((t) => [t.code, { id: t.id, code: t.code, departmentId: t.departmentId, tatMinutes: t.tatMinutes, analyteCodes: t.analyteCodes }]),
     );
     const size = new Map<string, number>();
     for (const m of mapRows) size.set(m.instrumentId, (size.get(m.instrumentId) ?? 0) + 1);
@@ -638,7 +638,7 @@ function scheduleResults(w: World, o: OrderSim, barcodes: string[], receivedAt: 
     const a = w.analyteById.get(r.analyteId);
     if (!a || a.type === 'calculated') continue;
     const test = w.testById.get(r.testId);
-    const cls = (test?.tatHours ?? 0) >= 48 ? 'long' : test && BATCH_TESTS.has(test.code) ? 'batch' : 'now';
+    const cls = (test?.tatMinutes ?? 0) >= 48 * 60 ? 'long' : test && BATCH_TESTS.has(test.code) ? 'batch' : 'now';
     const instrumentId = cls === 'long' ? null : pickInstrument(w, o, r.analyteId);
     const key = `${instrumentId ?? `m:${test?.departmentId}`}|${cls}`;
     let g = groups.get(key);
@@ -740,7 +740,7 @@ async function verifyJob(w: World, o: OrderSim, ids: string[], { at, later }: { 
     if (r.status !== 'pending' && r.status !== 'resulted') return false;
     const item = find('orderItems', r.orderItemId);
     if (!item || item.status === 'cancelled') return false;
-    return (w.testById.get(item.testId)?.tatHours ?? 0) < 48;
+    return (w.testById.get(item.testId)?.tatMinutes ?? 0) < 48 * 60;
   }).length;
   if (left > 0 || o.holdValidation || !toVerify.length) return;
   const [lo, hi] = o.priority === 'stat' ? [4, 12] : o.priority === 'urgent' ? [10, 30] : [15, 100];

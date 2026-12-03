@@ -12,12 +12,14 @@ import {
   AGE_UNITS,
   ATTACHMENT_KINDS,
   CONTACT_PREFS,
+  PATIENT_CONDITIONS,
   SEXES,
   type AnalyteTrend,
   type AttachmentKind,
   type AttachmentRow,
   type DuplicateCandidate,
   type MergeResult,
+  type PatientCondition,
   type PatientDetail,
   type PatientHistory,
   type PatientListItem,
@@ -143,6 +145,7 @@ export function getPatient(id: string): PatientDetail {
     nationalId: p.nationalId,
     address: p.address,
     notes: p.notes,
+    conditions: p.conditions as PatientCondition[],
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
     createdBy: creator ? { id: creator.id, fullNameAr: creator.fullNameAr, fullNameEn: creator.fullNameEn } : null,
@@ -208,6 +211,7 @@ export function createPatient(input: CreatePatientInput): PatientDetail {
     nationalId,
     address: optText(input.address),
     notes: optText(input.notes),
+    conditions: conditionsOf(input.conditions) ?? [],
     createdBy: userId,
   });
   audit({
@@ -237,6 +241,12 @@ const PATIENT_FIELDS = [
 ] as const;
 
 /** A sent field as stored (text trimmed, blank → null); undefined when it can't be stored. */
+/** Ticked conditions, keeping only the known ones; undefined when not sent. */
+function conditionsOf(value: unknown): PatientCondition[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return [...new Set(value.filter((v): v is PatientCondition => (PATIENT_CONDITIONS as readonly unknown[]).includes(v)))];
+}
+
 function fieldValue(key: (typeof PATIENT_FIELDS)[number], value: unknown): string | null | undefined {
   if (key === 'sex') return (SEXES as readonly unknown[]).includes(value) ? (value as string) : undefined;
   if (key === 'contactPref') return (CONTACT_PREFS as readonly unknown[]).includes(value) ? (value as string) : undefined;
@@ -257,6 +267,11 @@ export function updatePatient(id: string, input: UpdatePatientInput): PatientDet
     if ((current[key] ?? null) === value) continue;
     next[key] = value;
     before[key] = current[key];
+  }
+  const conditions = conditionsOf(input.conditions);
+  if (conditions && [...conditions].sort().join(',') !== [...current.conditions].sort().join(',')) {
+    next.conditions = conditions;
+    before.conditions = current.conditions;
   }
   const birth = input.birthDate || input.age ? resolveBirth(input) : null;
   if (birth && (birth.birthDate !== current.birthDate || birth.estimated !== current.birthDateEstimated)) {
@@ -344,6 +359,7 @@ export function mergePatients(input: MergePatientsInput): MergeResult {
 
   const fill: Record<string, unknown> = {};
   for (const key of FILLABLE) if (!target[key] && source[key]) fill[key] = source[key];
+  if (source.conditions.some((c) => !target.conditions.includes(c))) fill.conditions = [...new Set([...target.conditions, ...source.conditions])];
   const filled = { ...target, ...fill } as Patient;
   const names = namesOf(filled);
   update('patients', target, {

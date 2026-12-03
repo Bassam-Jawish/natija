@@ -39,6 +39,26 @@ export type LabSeed = {
   micro: { organisms: Map<string, string>; specimens: Map<string, string> };
 };
 
+/** Demo reagent cost as a share of the public price, by department. */
+const REAGENT_SHARE: Record<string, number> = {
+  HEM: 0.14, CHEM: 0.16, IMM: 0.3, SER: 0.22, COAG: 0.2, URN: 0.1, MIC: 0.24, BG: 0.35, MOL: 0.45, TDM: 0.3, SEM: 0.12, CYTO: 0.4, SVC: 0,
+};
+/** Demo consumables (tube, tips, labels) per test, in units of the public unit price. */
+const CONSUMABLE_SHARE: Record<string, number> = {
+  EDTA: 0.12, SST: 0.15, CIT: 0.12, ESR: 0.1, HEPS: 0.35, URC: 0.08, STC: 0.08, SWB: 0.25, STER: 0.2, BCB: 1.5, NAHEP: 0.2, KIT: 0.3,
+};
+
+/** Plausible reagent and consumables costs for the demo labs' margins (a real lab enters its own). */
+function demoCosts(t: TestDef, unitPrice: number): { reagentCost: number; consumablesCost: number } {
+  let h = 0;
+  for (const ch of t.code) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+  const vary = 0.85 + (h % 31) / 100;
+  return {
+    reagentCost: Math.round(t.units * unitPrice * (REAGENT_SHARE[t.dept] ?? 0.2) * vary),
+    consumablesCost: Math.round(unitPrice * (CONSUMABLE_SHARE[t.container] ?? 0.15)),
+  };
+}
+
 export const INSTRUMENT_CODES: Record<InstrumentModel, string> = {
   sysmex_xn: 'XN550',
   mindray_bs430: 'BS430',
@@ -85,6 +105,9 @@ export async function seedLab(db: DB, def: LabDef, password: string, opts: { dem
         deltaCheckDays: 365,
         showUsd: false,
         requireCollectionStep: true,
+        requireFinalValidation: true,
+        invoiceStyle: 'detailed',
+        labelStyle: 'detailed',
         demo,
       },
     })
@@ -155,6 +178,7 @@ export async function seedLab(db: DB, def: LabDef, password: string, opts: { dem
   );
   if (rangeRows.length) await db.insert(s.referenceRanges).values(rangeRows);
 
+  const publicUnit = def.payers.find((p) => p.kind === 'public')?.unitPrice ?? 100;
   const testRows = await db
     .insert(s.tests)
     .values(
@@ -163,11 +187,15 @@ export async function seedLab(db: DB, def: LabDef, password: string, opts: { dem
         code: t.code,
         nameEn: t.en,
         nameAr: t.ar,
+        shortName: t.short ?? null,
+        aliases: t.aliases ?? [],
+        tariffNo: t.tariffNo ?? null,
         departmentId: departments.get(t.dept)!,
         sampleTypeId: sampleTypes.get(t.sampleType)!,
         containerId: containers.get(t.container)!,
         units: t.units,
-        tatHours: t.tat ?? 24,
+        tatMinutes: t.tat ?? 24 * 60,
+        ...(demo ? demoCosts(t, publicUnit) : {}),
         method: t.method ?? null,
         isFavorite: !!t.favorite,
         separateTube: !!t.separateTube,

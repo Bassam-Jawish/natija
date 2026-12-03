@@ -7,7 +7,7 @@
  * Rows come back in insertion order, which plays the part of the server's time-ordered uuidv7
  * ids wherever the server breaks ties by id: sorts here are stable.
  */
-import type { BenchFlag, BenchOrderRef, BenchPatient, BenchResult, BenchResultStatus, BenchUserRef } from '@natija/contracts';
+import type { BenchFlag, BenchOrderRef, BenchPatient, BenchResult, BenchResultStatus, BenchUserRef, PatientCondition } from '@natija/contracts';
 import { formatValue, normalizeText } from '@natija/domain';
 import { forbidden, withContext, type MockContext } from '../../core/context';
 import { by, find, rows, type Row } from '../../core/db';
@@ -41,7 +41,7 @@ export function orderRef(o: Row<'orders'>): BenchOrderRef {
 }
 
 export function patientRef(p: Row<'patients'>): BenchPatient {
-  return { id: p.id, mrn: p.mrn, fullNameAr: p.fullNameAr, fullNameEn: p.fullNameEn, sex: p.sex, birthDate: p.birthDate, phone: p.phone };
+  return { id: p.id, mrn: p.mrn, fullNameAr: p.fullNameAr, fullNameEn: p.fullNameEn, sex: p.sex, birthDate: p.birthDate, phone: p.phone, conditions: (p.conditions ?? []) as PatientCondition[] };
 }
 
 /** Value as printed: the analyte's decimals, keeping a "<" / ">" qualifier typed with it. */

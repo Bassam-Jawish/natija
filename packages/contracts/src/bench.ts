@@ -3,6 +3,7 @@
  * reports, delivery and the public patient portal. Dates travel as ISO strings.
  */
 import { z } from 'zod';
+import type { PatientCondition } from './frontdesk';
 import type { CultureResult } from './micro';
 
 const id = z.string().uuid();
@@ -55,6 +56,8 @@ export type BenchPatient = {
   sex: 'male' | 'female';
   birthDate: string;
   phone: string | null;
+  /** Conditions ticked at registration (pregnancy, anticoagulant…), shown beside the results. */
+  conditions: PatientCondition[];
 };
 export type BenchOrderRef = {
   id: string;
@@ -79,7 +82,13 @@ export type BenchMeta = {
   instruments: Array<{ id: string; code: string; name: string; departmentId: string | null; status: string }>;
   /** Departments the signed-in user may work in; empty means every department. */
   myDepartmentIds: string[];
-  settings: { requireCollectionStep: boolean; segregationOfDuties: boolean; reportLanguage: ReportLanguage };
+  settings: {
+    requireCollectionStep: boolean;
+    segregationOfDuties: boolean;
+    reportLanguage: ReportLanguage;
+    /** Off: verifying a result also validates it, and reports can be released right away. */
+    requireFinalValidation: boolean;
+  };
 };
 
 export const benchSampleListQuery = z.object({

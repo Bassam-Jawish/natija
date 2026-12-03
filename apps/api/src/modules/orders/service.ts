@@ -49,6 +49,7 @@ import type {
   OrderQuote,
   OrderReceipt,
   OrderTube,
+  PatientCondition,
   QuoteWarning,
   ResultCounts,
   addItemsInput,
@@ -237,6 +238,8 @@ export async function formData(): Promise<OrderFormData> {
       code: t.code,
       nameAr: t.nameAr,
       nameEn: t.nameEn,
+      shortName: t.shortName,
+      aliases: t.aliases,
       departmentId: t.departmentId,
       sampleTypeId: t.sampleTypeId,
       sampleTypeCode: st.code,
@@ -250,7 +253,7 @@ export async function formData(): Promise<OrderFormData> {
       units: t.units,
       fixedPrice: t.fixedPrice,
       isFavorite: t.isFavorite,
-      tatHours: t.tatHours,
+      tatMinutes: t.tatMinutes,
       separateTube: t.separateTube,
       isExternal: t.isExternal,
       analyteCodes: codesByTest.get(t.id) ?? [],
@@ -591,7 +594,7 @@ export async function getOrder(id: string): Promise<OrderDetail> {
       nameAr: tests.nameAr,
       nameEn: tests.nameEn,
       departmentId: tests.departmentId,
-      tatHours: tests.tatHours,
+      tatMinutes: tests.tatMinutes,
       deptAr: departments.nameAr,
       deptEn: departments.nameEn,
       pkgCode: packages.code,
@@ -648,8 +651,8 @@ export async function getOrder(id: string): Promise<OrderDetail> {
     price: r.i.price,
     discount: r.i.discount,
     isExternal: r.i.isExternal,
-    tatHours: r.tatHours,
-    dueAt: new Date(o.createdAt.getTime() + r.tatHours * 3_600_000).toISOString(),
+    tatMinutes: r.tatMinutes,
+    dueAt: new Date(o.createdAt.getTime() + r.tatMinutes * 60_000).toISOString(),
     cancelledAt: r.i.cancelledAt ? r.i.cancelledAt.toISOString() : null,
     resultCounts: perItem.get(r.i.id) ?? emptyCounts(),
   }));
@@ -711,7 +714,7 @@ export async function getOrder(id: string): Promise<OrderDetail> {
     deliveredAt: o.deliveredAt ? o.deliveredAt.toISOString() : null,
     cancelledAt: o.cancelledAt ? o.cancelledAt.toISOString() : null,
     cancelReason: o.cancelReason,
-    patient: { ...toSummary(p), contactPref: p.contactPref, notes: p.notes },
+    patient: { ...toSummary(p), contactPref: p.contactPref, notes: p.notes, conditions: p.conditions as PatientCondition[] },
     payer: { id: pg.id, code: pg.code, nameAr: pg.nameAr, nameEn: pg.nameEn, kind: pg.kind, patientSharePct: pg.patientSharePct, onAccount: pg.onAccount },
     doctor: d ? { id: d.id, nameAr: d.nameAr, nameEn: d.nameEn, clinic: d.clinic, phone: d.phone } : null,
     branch: b ? { id: b.id, nameAr: b.nameAr, nameEn: b.nameEn } : null,
@@ -960,6 +963,7 @@ function shortName(first: string | null | undefined, last: string | null | undef
 
 export async function orderLabels(id: string): Promise<OrderLabels> {
   const tx = db();
+  const lab = await getLab(ctx().labId);
   const [row] = await tx.select({ o: orders, p: patients }).from(orders).innerJoin(patients, eq(patients.id, orders.patientId)).where(eq(orders.id, id));
   if (!row) throw notFound('order_not_found');
   const tubeRows = await tx
@@ -970,13 +974,14 @@ export async function orderLabels(id: string): Promise<OrderLabels> {
     .where(and(eq(samples.orderId, id), notInArray(samples.status, [...DEAD_TUBE])))
     .orderBy(asc(samples.seq));
   const codes = await tx
-    .select({ sampleId: orderItems.sampleId, code: tests.code })
+    .select({ sampleId: orderItems.sampleId, code: tests.code, shortName: tests.shortName })
     .from(orderItems)
     .innerJoin(tests, eq(tests.id, orderItems.testId))
     .where(and(eq(orderItems.orderId, id), ne(orderItems.status, 'cancelled')))
     .orderBy(asc(orderItems.createdAt), asc(orderItems.id));
   const { o, p } = row;
   return {
+    style: lab.settings.labelStyle ?? 'detailed',
     order: { id: o.id, accession: o.accession, dailyNo: o.dailyNo, createdAt: o.createdAt.toISOString(), priority: o.priority, status: o.status },
     patient: {
       fullNameAr: p.fullNameAr,
@@ -997,6 +1002,7 @@ export async function orderLabels(id: string): Promise<OrderLabels> {
       capColor: c.capColor,
       sampleTypeCode: st.code,
       testCodes: codes.filter((x) => x.sampleId === s.id).map((x) => x.code),
+      testShortNames: codes.filter((x) => x.sampleId === s.id).map((x) => x.shortName || x.code),
       labelPrintedAt: s.labelPrintedAt ? s.labelPrintedAt.toISOString() : null,
     })),
   };
@@ -1031,6 +1037,7 @@ export async function orderReceipt(id: string): Promise<OrderReceipt> {
   const [inv] = await tx.select({ id: invoices.id }).from(invoices).where(eq(invoices.orderId, id));
   const { o, p, d } = row;
   return {
+    style: lab.settings.invoiceStyle ?? 'detailed',
     lab: { code: lab.code, nameAr: lab.nameAr, nameEn: lab.nameEn, phone: lab.phone, addressAr: lab.addressAr, addressEn: lab.addressEn, logoSvg: lab.logoSvg, currency: lab.currency },
     order: { id: o.id, accession: o.accession, dailyNo: o.dailyNo, createdAt: o.createdAt.toISOString(), portalCode: o.portalCode, status: o.status },
     patient: toSummary(p),
