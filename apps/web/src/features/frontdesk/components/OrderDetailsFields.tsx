@@ -12,6 +12,8 @@ export type OrderDetailsValue = {
   deliveryChannel: DeliveryChannel;
   fasting: boolean;
   pregnant: boolean;
+  /** Trimester when known; only with `pregnant`. */
+  trimester: 1 | 2 | 3 | null;
   branchId: string | null;
   clinicalInfo: string;
   notes: string;
@@ -26,6 +28,7 @@ export const emptyDetails = (form?: OrderFormData): OrderDetailsValue => ({
   deliveryChannel: 'print',
   fasting: false,
   pregnant: false,
+  trimester: null,
   branchId: form?.branches.find((b) => b.isMain)?.id ?? form?.branches[0]?.id ?? null,
   clinicalInfo: '',
   notes: '',
@@ -114,9 +117,21 @@ export function OrderDetailsFields({
           {(id) => <Input id={id} ltr value={value.externalRef} onChange={(e) => set('externalRef', e.target.value)} disabled={value.source === 'walk_in'} />}
         </Field>
       </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Switch checked={value.fasting} onCheckedChange={(v) => set('fasting', v)} label={t('order.fasting')} />
-        {female ? <Switch checked={value.pregnant} onCheckedChange={(v) => set('pregnant', v)} label={t('order.pregnant')} /> : null}
+        {female ? <Switch checked={value.pregnant} onCheckedChange={(v) => onChange({ ...value, pregnant: v, trimester: v ? value.trimester : null })} label={t('order.pregnant')} /> : null}
+        {female && value.pregnant ? (
+          <span className="inline-flex items-center gap-2" title={t('order.trimesterHint')}>
+            <span className="text-[13px] text-muted">{t('order.trimester')}</span>
+            <Select
+              size="sm"
+              className="w-36"
+              value={value.trimester ? String(value.trimester) : 'unknown'}
+              onValueChange={(v) => set('trimester', v === '1' ? 1 : v === '2' ? 2 : v === '3' ? 3 : null)}
+              options={(['unknown', '1', '2', '3'] as const).map((k) => ({ value: k, label: t(`order.trimesters.${k}`) }))}
+            />
+          </span>
+        ) : null}
       </div>
       {showBranch && form.branches.length > 1 ? (
         <Field label={t('order.branch')}>

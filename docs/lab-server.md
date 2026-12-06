@@ -45,7 +45,8 @@ cannot see the server.
    sleeping, makes Natija start when the PC boots, and puts a **Natija** shortcut on the desktop.
 4. Run `pnpm lab-server` once by hand. The first start asks for the lab code (what staff type
    when signing in), the lab's names, and the owner's account, then creates the lab with the
-   starter catalog (tests, normal ranges, antibiotics, bacteria, specimens). From then on the
+   starter catalog (the 551 tariff tests with the reference guide's normal values for men, women
+   and pregnancy, antibiotics, bacteria, specimens). From then on the
    PC starts Natija by itself.
 5. In the **router**, reserve a fixed address for the server (DHCP reservation, by its MAC
    address), for example `192.168.1.110`. Pick an address no other device uses: in the pilot

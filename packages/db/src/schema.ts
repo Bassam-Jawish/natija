@@ -536,6 +536,10 @@ export const referenceRanges = pgTable(
     sampleTypeId: uuid('sample_type_id'),
     /** Optional: range applies only to results from this instrument. */
     instrumentId: uuid('instrument_id'),
+    /** Range for pregnant patients only (orders marked pregnant). */
+    pregnant: boolean('pregnant').notNull().default(false),
+    /** With `pregnant`: only in this trimester (1–3). Null means at any time in the pregnancy. */
+    trimester: integer('trimester').$type<1 | 2 | 3>(),
     note: text('note'),
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt: createdAt(),
@@ -802,6 +806,8 @@ export const orders = pgTable(
     notes: text('notes'),
     fasting: boolean('fasting').notNull().default(false),
     pregnant: boolean('pregnant').notNull().default(false),
+    /** Trimester of the pregnancy when known (1–3): picks trimester-specific reference ranges. */
+    trimester: integer('trimester').$type<1 | 2 | 3>(),
     deliveryChannel: text('delivery_channel').$type<'print' | 'whatsapp' | 'sms' | 'email'>().notNull().default('print'),
     /** 6-digit access code printed on the receipt for the patient report link. */
     portalCode: varchar('portal_code', { length: 8 }).notNull(),

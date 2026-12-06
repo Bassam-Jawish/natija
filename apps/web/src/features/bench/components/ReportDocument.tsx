@@ -1,6 +1,7 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
 import type { ReportLanguage, ReportRow, ReportSnapshot } from '@natija/contracts';
 import i18n from '@/lib/i18n';
+import { textDir } from '@/lib/utils';
 import { QrCode } from '@/components/ui';
 
 /*
@@ -219,7 +220,7 @@ export function ReportDocument({
             <span className="ltr">{row.unit ?? ''}</span>
           </td>
           <td className="c-ref">
-            <span className="ltr">{row.refText ?? ''}</span>
+            <bdi dir={textDir(row.refText)}>{row.refText ?? ''}</bdi>
           </td>
           <td className="c-prev">
             {row.previous ? (

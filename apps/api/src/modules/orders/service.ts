@@ -403,6 +403,7 @@ export async function createOrder(input: CreateOrderInput, opts: { canApproveDis
       notes: input.notes ?? null,
       fasting: input.fasting,
       pregnant: patient.sex === 'female' && input.pregnant,
+      trimester: patient.sex === 'female' && input.pregnant ? (input.trimester ?? null) : null,
       deliveryChannel: input.deliveryChannel,
       portalCode: newPortalCode(),
       createdBy: userId,
@@ -705,6 +706,7 @@ export async function getOrder(id: string): Promise<OrderDetail> {
     notes: o.notes,
     fasting: o.fasting,
     pregnant: o.pregnant,
+    trimester: o.trimester ?? null,
     deliveryChannel: o.deliveryChannel,
     portalCode: o.portalCode,
     version: o.version,
@@ -731,7 +733,7 @@ export async function getOrder(id: string): Promise<OrderDetail> {
 
 /* ------------------------------------------------------------------ edit */
 
-const EDITABLE = ['doctorId', 'referralClinic', 'priority', 'clinicalInfo', 'notes', 'deliveryChannel', 'fasting', 'pregnant', 'externalRef'] as const;
+const EDITABLE = ['doctorId', 'referralClinic', 'priority', 'clinicalInfo', 'notes', 'deliveryChannel', 'fasting', 'pregnant', 'trimester', 'externalRef'] as const;
 
 /** Change the order header (doctor, priority, notes…). `version` guards against lost updates. */
 export async function updateOrder(id: string, input: UpdateOrderInput): Promise<OrderDetail> {
@@ -747,6 +749,8 @@ export async function updateOrder(id: string, input: UpdateOrderInput): Promise<
     const [p] = await tx.select({ sex: patients.sex }).from(patients).where(eq(patients.id, order.patientId));
     if (p?.sex !== 'female') throw badRequest('pregnant_male', 'Only for female patients.');
   }
+  // A trimester only goes with a pregnancy.
+  if (!(input.pregnant ?? order.pregnant)) input = { ...input, trimester: null };
   const before: Record<string, unknown> = {};
   const after: Record<string, unknown> = {};
   const patch: Partial<Record<(typeof EDITABLE)[number], unknown>> = {};

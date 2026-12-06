@@ -198,6 +198,7 @@
     "usedIn": "Used in",
     "cols": {
       "sex": "Sex",
+      "pregnancy": "Pregnancy",
       "age": "Age",
       "low": "Low",
       "high": "High",
@@ -209,6 +210,8 @@
     },
     "anyAge": "Any age",
     "any": "Any",
+    "pregnant": "Pregnant",
+    "trimesterN": "Trimester {{n}}",
     "emptyRanges": "This test has no normal range yet.",
     "emptyRangesHint": "Without a range, results are printed without a normal range and are never flagged high or low."
   }

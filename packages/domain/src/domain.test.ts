@@ -63,6 +63,27 @@ describe('reference ranges and flags', () => {
     expect(selectRange(ranges, { sex: 'male', ageDays: 9000, sampleTypeId: 'serum' })?.low).toBe(70);
   });
 
+  it('uses pregnancy and trimester rows only for pregnant patients', () => {
+    const tsh = [
+      r({ low: 0.27, high: 4.2 }),
+      r({ sex: 'female', pregnant: true, low: 0.1, high: 3.0 }),
+      r({ sex: 'female', pregnant: true, trimester: 1, low: 0.1, high: 2.5 }),
+      r({ sex: 'female', pregnant: true, trimester: 2, low: 0.2, high: 3.0 }),
+    ];
+    const adult = { sex: 'female' as const, ageDays: 30 * 365 };
+    expect(selectRange(tsh, adult)?.high).toBe(4.2);
+    expect(selectRange(tsh, { ...adult, pregnant: true })?.high).toBe(3.0);
+    expect(selectRange(tsh, { ...adult, pregnant: true, trimester: 1 })?.high).toBe(2.5);
+    expect(selectRange(tsh, { ...adult, pregnant: true, trimester: 2 })?.low).toBe(0.2);
+    // No row for the third trimester: the pregnancy row applies.
+    expect(selectRange(tsh, { ...adult, pregnant: true, trimester: 3 })?.high).toBe(3.0);
+    expect(selectRange(tsh, { sex: 'male', ageDays: 30 * 365, pregnant: false })?.high).toBe(4.2);
+    // A specimen-specific row still wins over a pregnancy row for another specimen.
+    const hco3 = [r({ low: 22, high: 26 }), r({ low: 22, high: 29, sampleTypeId: 'serum' }), r({ sex: 'female', pregnant: true, low: 18, high: 22, sampleTypeId: 'serum' })];
+    expect(selectRange(hco3, { ...adult, pregnant: true, sampleTypeId: 'serum' })?.high).toBe(22);
+    expect(selectRange(hco3, { ...adult, pregnant: true, sampleTypeId: 'abg' })?.high).toBe(26);
+  });
+
   it('flags normal, low, high and critical values with inclusive normal limits', () => {
     const range = hgb[2]!;
     expect(flagNumeric(12, range)).toEqual({ flag: 'N', isCritical: false });
@@ -84,6 +105,31 @@ describe('reference ranges and flags', () => {
     expect(flagText('Positive', r({ textRange: 'Negative' }))).toBe('A');
     expect(flagText('Pale yellow', r({ textRange: 'Yellow/Pale yellow' }))).toBe('N');
     expect(flagText('Red', r({ textRange: 'Yellow/Pale yellow' }))).toBe('A');
+    expect(flagText('< 1/80', r({ textRange: '< 1/80' }))).toBe('N');
+    expect(flagText('1/40', r({ textRange: '< 1/80' }))).toBe('N');
+    expect(flagText('1/80', r({ textRange: '< 1/80' }))).toBe('A');
+    expect(flagText('1:160', r({ textRange: '< 1/80' }))).toBe('A');
+  });
+
+  it('matches Arabic and English answers and ignores remarks and descriptions', () => {
+    const negative = r({ textRange: 'سالب (عدم كشف دنا المتفطرة السلية)' });
+    expect(flagText('Negative', negative)).toBe('N');
+    expect(flagText('سالب', negative)).toBe('N');
+    expect(flagText('Positive', negative)).toBe('A');
+    expect(flagText('إيجابي', negative)).toBe('A');
+    expect(flagText('Negative', r({ textRange: 'سالب لـ HLA-B27' }))).toBe('N');
+    expect(flagText('Not detected', r({ textRange: 'غير مكشوف (Undetected / < الحد الأدنى)' }))).toBe('N');
+    expect(flagText('Not detected', r({ textRange: 'سالب (عدم كشف دنا البروسيلا)' }))).toBe('N');
+    expect(flagText('Detected', r({ textRange: 'سالب (عدم كشف دنا البروسيلا)' }))).toBe('A');
+    expect(flagText('Compatible', r({ textRange: 'متوافق (Compatible / عدم وجود تراص أو انحلال)' }))).toBe('N');
+    expect(flagText('46,XX', r({ textRange: '46,XX (أنثى طبيعية)' }))).toBe('N');
+    expect(flagText('47,XX,+21', r({ textRange: '46,XX (أنثى طبيعية)' }))).toBe('A');
+    // A description of the normal finding, or a limit, is shown on the report but does not flag.
+    expect(flagText('Normochromic normocytic', r({ textRange: 'كريات حمر سوية الحجم والصبغ، صيغة طبيعية' }))).toBeNull();
+    expect(flagText('Class 0 for all', r({ textRange: '< 0.35 (Class 0: سالب)' }))).toBeNull();
+    expect(flagText('HbA 97%', r({ textRange: 'HbA: 95–98% | HbA2: 1.5–3.5% | HbF: < 2.0%' }))).toBeNull();
+    expect(flagText('Sensitive', r({ textRange: 'حساس (S) / متوسط (I) / مقاوم (R) حسب معايير CLSI/EUCAST' }))).toBeNull();
+    expect(flagText('Wild-type', r({ textRange: 'النمط البري الطبيعي (Wild-type / عدم وجود طفرات)' }))).toBe('N');
   });
 
   it('parses values typed at the bench or sent by analyzers', () => {

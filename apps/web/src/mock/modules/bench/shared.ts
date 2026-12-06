@@ -35,6 +35,7 @@ export function orderRef(o: Row<'orders'>): BenchOrderRef {
     createdAt: o.createdAt.toISOString(),
     fasting: o.fasting,
     pregnant: o.pregnant,
+    trimester: o.trimester ?? null,
     clinicalInfo: o.clinicalInfo,
     notes: o.notes,
   };

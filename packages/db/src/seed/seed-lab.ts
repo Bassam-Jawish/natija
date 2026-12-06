@@ -114,6 +114,9 @@ export async function seedLab(db: DB, def: LabDef, password: string, opts: { dem
     .returning();
   const labId = lab!.id;
   const byCode = <T extends { code: string; id: string }>(rows: T[]) => new Map(rows.map((r) => [r.code, r.id]));
+  const missing = (what: string): never => {
+    throw new Error(`Seed data refers to an unknown ${what}`);
+  };
 
   const branches = byCode(
     await db
@@ -173,6 +176,10 @@ export async function seedLab(db: DB, def: LabDef, password: string, opts: { dem
       criticalLow: r.critLow ?? null,
       criticalHigh: r.critHigh ?? null,
       textRange: r.text ?? null,
+      sampleTypeId: r.sample ? (sampleTypes.get(r.sample) ?? missing(`specimen type ${r.sample} (ranges of ${a.code})`)) : null,
+      pregnant: !!(r.pregnant || r.trimester),
+      trimester: r.trimester ?? null,
+      note: r.note ?? null,
       sortOrder: i,
     })),
   );
@@ -197,6 +204,7 @@ export async function seedLab(db: DB, def: LabDef, password: string, opts: { dem
         tatMinutes: t.tat ?? 24 * 60,
         ...(demo ? demoCosts(t, publicUnit) : {}),
         method: t.method ?? null,
+        notes: t.notes ?? null,
         isFavorite: !!t.favorite,
         separateTube: !!t.separateTube,
         sortOrder: i,

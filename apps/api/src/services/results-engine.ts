@@ -119,13 +119,15 @@ export async function applyResultValue(input: ApplyResultInput, depth = 0): Prom
     return { resultId: r.id, orderId: o.id, flag: r.flag as ResultFlag | null, isCritical: r.isCritical, locked: true };
   }
 
-  // Reference range for this patient at the time of the order.
+  // Reference range for this patient at the time of the order (pregnancy and trimester included).
   const ranges = await tx.select().from(referenceRanges).where(eq(referenceRanges.analyteId, a.id));
   const range = selectRange(ranges, {
     sex: p.sex,
     ageDays: ageInDays(p.birthDate, o.createdAt),
     sampleTypeId: row.sampleTypeId,
     instrumentId: input.instrumentId ?? null,
+    pregnant: o.pregnant,
+    trimester: o.trimester,
   });
   let flag: ResultFlag | null = null;
   let isCritical = false;

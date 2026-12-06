@@ -6,6 +6,7 @@ import type { BenchResult } from '@natija/contracts';
 import { ApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { useBi } from '@/lib/i18n';
+import { textDir } from '@/lib/utils';
 import {
   Badge,
   Button,
@@ -253,7 +254,7 @@ export function ResultHistoryDrawer({ resultId, onOpenChange }: { resultId: stri
             <StatusChip kind="result" status={h.result.status} />
             {h.result.amended ? <Badge tone="warn">{t('amend.badge')}</Badge> : null}
             <span className="ms-auto text-[12.5px] text-muted">
-              {t('history.reference')}: <span className="ltr-num">{h.result.refText ?? '—'}</span>
+              {t('history.reference')}: <bdi dir={textDir(h.result.refText)}>{h.result.refText ?? '—'}</bdi>
             </span>
           </div>
 

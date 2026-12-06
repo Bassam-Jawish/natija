@@ -4,7 +4,7 @@
  * the web app; response types describe JSON as it arrives (dates are ISO strings).
  */
 import { z } from 'zod';
-import { isoDate } from './common';
+import { isoDate, trimester } from './common';
 
 /* ================================================================== helpers */
 
@@ -139,6 +139,9 @@ export const CatalogRangeInput = z.object({
   textRange: optText(300),
   sampleTypeId: optUuid,
   instrumentId: optUuid,
+  /** Only for pregnant patients; with `trimester`, only in that trimester. */
+  pregnant: z.boolean().default(false),
+  trimester: trimester.nullable().default(null),
   note: optText(300),
 });
 export const CatalogRangesInput = z.object({ rows: z.array(CatalogRangeInput).max(100) });

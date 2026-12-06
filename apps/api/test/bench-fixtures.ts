@@ -80,6 +80,8 @@ export async function createTestOrder(
     portalCode?: string;
     phone?: string | null;
     email?: string | null;
+    pregnant?: boolean;
+    trimester?: 1 | 2 | 3;
   },
 ): Promise<OrderFixture> {
   const labId = await labIdOf(labCode);
@@ -121,6 +123,8 @@ export async function createTestOrder(
         payerGroupId: payer!.id,
         priority: opts.priority ?? 'routine',
         portalCode,
+        pregnant: opts.pregnant ?? false,
+        trimester: opts.trimester ?? null,
       })
       .returning();
 

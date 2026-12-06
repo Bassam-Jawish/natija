@@ -1,9 +1,12 @@
 /**
  * Starter test catalog: the everyday tests with reference ranges, plus every line of the Ministry
- * of Health tariff (tariff-data.ts) with its official units. Reference ranges are typical
- * adult/paediatric textbook values for a demonstration only; each lab must set its own validated
- * ranges before real use.
+ * of Health tariff (tariff-data.ts) with its official units. Reference ranges follow the lab's
+ * reference guide (reference-guide-data.ts): for men, for women and in pregnancy, by trimester
+ * where the guide gives them, with the guide's notes on each test. The everyday tests keep their
+ * children's ranges and critical limits. These are standard published values; each lab checks
+ * them against its own methods and kits before real use.
  */
+import { guideAnalyte, guideNotes, pregnancyNote, pregnant, trimesterRows } from './reference-guide';
 import { TARIFF, type TariffRow } from './tariff-data';
 
 const D = 1;
@@ -18,7 +21,14 @@ export type RangeDef = {
   high?: number | null;
   critLow?: number | null;
   critHigh?: number | null;
+  /** Printed reference; for text and option results, also the normal answers. */
   text?: string | null;
+  /** Only for this specimen (a sample type code). */
+  sample?: string;
+  /** Only for pregnant patients (with `trimester`: in that trimester). */
+  pregnant?: boolean;
+  trimester?: 1 | 2 | 3;
+  note?: string;
 };
 
 export type AnalyteDef = {
@@ -55,6 +65,8 @@ export type TestDef = {
   aliases?: string[];
   /** Line in the Ministry of Health tariff. */
   tariffNo?: number;
+  /** Preparation, interpretation or other notes for the staff. */
+  notes?: string;
 };
 
 export const DEPARTMENTS = [
@@ -131,6 +143,7 @@ const STARTER_ANALYTES: AnalyteDef[] = [
     { ageMin: 31 * D, ageMax: 1 * Y, low: 6.0, high: 17.5 },
     { ageMin: 1 * Y + 1, ageMax: 12 * Y, low: 5.0, high: 14.5, critLow: 2.0, critHigh: 35 },
     { ageMin: 12 * Y + 1, low: 4.0, high: 11.0, critLow: 2.0, critHigh: 30 },
+    pregnant({ low: 6.0, high: 16.0, critLow: 2.0, critHigh: 30, text: '6.0 – 16.0 (تصل 20–25 بالمخاض)' }),
   ] },
   { code: 'RBC', en: 'Red blood cells', ar: 'الكريات الحمر', unit: '10⁶/µL', decimals: 2, ranges: [
     { ageMax: 12 * Y, low: 4.0, high: 5.2 },
@@ -143,6 +156,7 @@ const STARTER_ANALYTES: AnalyteDef[] = [
     { ageMin: 1 * Y + 1, ageMax: 12 * Y, low: 11.0, high: 14.5, critLow: 7.0, critHigh: 20.0 },
     { sex: 'male', ageMin: 12 * Y + 1, low: 13.5, high: 17.5, critLow: 7.0, critHigh: 20.0 },
     { sex: 'female', ageMin: 12 * Y + 1, low: 12.0, high: 15.5, critLow: 7.0, critHigh: 20.0 },
+    ...trimesterRows('≥ 11.0 (الثلث 1 و3) | ≥ 10.5 (الثلث 2)', [{ low: 11.0 }, { low: 10.5 }, { low: 11.0 }], { high: 15.5, critLow: 7.0, critHigh: 20.0 }),
   ] },
   { code: 'HCT', en: 'Hematocrit', ar: 'الرسابة', unit: '%', decimals: 1, ranges: [
     { ageMax: 12 * Y, low: 33, high: 43 },
@@ -153,7 +167,7 @@ const STARTER_ANALYTES: AnalyteDef[] = [
   { code: 'MCH', en: 'MCH', ar: 'خضاب الكرية الوسطي', unit: 'pg', decimals: 1, ranges: [{ low: 27, high: 33 }] },
   { code: 'MCHC', en: 'MCHC', ar: 'تركيز خضاب الكرية', unit: 'g/dL', decimals: 1, ranges: [{ low: 32, high: 36 }] },
   { code: 'RDW', en: 'RDW-CV', ar: 'توزع حجم الكريات', unit: '%', decimals: 1, ranges: [{ low: 11.5, high: 14.5 }] },
-  { code: 'PLT', en: 'Platelets', ar: 'الصفيحات', unit: '10³/µL', decimals: 0, deltaPct: 50, loinc: '777-3', ranges: [{ low: 150, high: 400, critLow: 50, critHigh: 1000 }] },
+  { code: 'PLT', en: 'Platelets', ar: 'الصفيحات', unit: '10³/µL', decimals: 0, deltaPct: 50, loinc: '777-3', ranges: [{ low: 150, high: 450, critLow: 50, critHigh: 1000 }] },
   { code: 'MPV', en: 'MPV', ar: 'حجم الصفيحة الوسطي', unit: 'fL', decimals: 1, ranges: [{ low: 7.5, high: 11.5 }] },
   { code: 'NEUT%', en: 'Neutrophils %', ar: 'العدلات %', unit: '%', decimals: 1, ranges: [{ low: 40, high: 75 }] },
   { code: 'LYMPH%', en: 'Lymphocytes %', ar: 'اللمفاويات %', unit: '%', decimals: 1, ranges: [{ low: 20, high: 45 }] },
@@ -165,84 +179,213 @@ const STARTER_ANALYTES: AnalyteDef[] = [
   { code: 'MONO#', en: 'Monocytes #', ar: 'الوحيدات #', unit: '10³/µL', decimals: 2, ranges: [{ low: 0.2, high: 1.0 }] },
   { code: 'EOS#', en: 'Eosinophils #', ar: 'الحمضات #', unit: '10³/µL', decimals: 2, ranges: [{ low: 0.0, high: 0.5 }] },
   { code: 'BASO#', en: 'Basophils #', ar: 'الأسسات #', unit: '10³/µL', decimals: 2, ranges: [{ low: 0.0, high: 0.2 }] },
-  { code: 'ESR', en: 'ESR (1st hour)', ar: 'سرعة التثفل (الساعة الأولى)', unit: 'mm/h', decimals: 0, ranges: [{ sex: 'male', low: 0, high: 15 }, { sex: 'female', low: 0, high: 20 }] },
-  { code: 'RETIC', en: 'Reticulocytes', ar: 'الشبكيات', unit: '%', decimals: 1, ranges: [{ low: 0.5, high: 2.5 }] },
+  { code: 'ESR', en: 'ESR (1st hour)', ar: 'سرعة التثفل (الساعة الأولى)', unit: 'mm/h', decimals: 0, ranges: [
+    { sex: 'male', ageMax: 50 * Y, low: 0, high: 15 },
+    { sex: 'male', ageMin: 50 * Y + 1, low: 0, high: 20 },
+    { sex: 'female', ageMax: 50 * Y, low: 0, high: 20 },
+    { sex: 'female', ageMin: 50 * Y + 1, low: 0, high: 30 },
+    pregnant({ low: 0, high: 70, text: 'يرتفع فسيولوجياً بالحمل (قد يصل 40 – 70)' }),
+  ] },
+  { code: 'RETIC', en: 'Reticulocytes', ar: 'الشبكيات', unit: '%', decimals: 1, ranges: [{ low: 0.5, high: 2.0, text: '0.5 – 2.0% (المطلق: 25 – 85 × 10³/µL)' }, pregnant({ low: 0.5, high: 2.5 })] },
   { code: 'ABO', en: 'ABO group', ar: 'الزمرة', type: 'option', options: ['A', 'B', 'AB', 'O'] },
   { code: 'RH', en: 'Rh (D)', ar: 'العامل الريزوسي', type: 'option', options: ['Positive', 'Negative'] },
   // Chemistry
-  { code: 'GLU', en: 'Glucose', ar: 'سكر الدم', unit: 'mg/dL', decimals: 0, loinc: '2345-7', ranges: [{ low: 70, high: 100, critLow: 40, critHigh: 500 }] },
-  { code: 'UREA', en: 'Urea', ar: 'البولة', unit: 'mg/dL', decimals: 0, deltaPct: 50, ranges: [{ ageMax: 12 * Y, low: 10, high: 36 }, { ageMin: 12 * Y + 1, low: 15, high: 45 }] },
+  { code: 'GLU', en: 'Glucose', ar: 'سكر الدم', unit: 'mg/dL', decimals: 0, loinc: '2345-7', ranges: [
+    { low: 70, high: 99, critLow: 40, critHigh: 500, text: 'صائم: 70 – 99' },
+    pregnant({ low: 70, high: 92, critLow: 40, critHigh: 500, text: 'صائم: < 92 (حسب معايير IADPSG)' }),
+  ] },
+  { code: 'UREA', en: 'Urea', ar: 'البولة', unit: 'mg/dL', decimals: 0, deltaPct: 50, ranges: [
+    { ageMax: 12 * Y, low: 10, high: 36 },
+    { sex: 'male', ageMin: 12 * Y + 1, low: 17, high: 49, text: '17 – 49 (BUN: 7 – 20)' },
+    { sex: 'female', ageMin: 12 * Y + 1, low: 15, high: 43, text: '15 – 43 (BUN: 7 – 20)' },
+    // The guide gives BUN in pregnancy; urea = BUN × 2.14.
+    ...trimesterRows('BUN: T1 7–12 | T2 6–13 | T3 6–11 (البولة = BUN × 2.14)', [
+      { low: 15, high: 26, text: '15 – 26 (BUN: 7 – 12)' },
+      { low: 13, high: 28, text: '13 – 28 (BUN: 6 – 13)' },
+      { low: 13, high: 24, text: '13 – 24 (BUN: 6 – 11)' },
+    ]),
+  ] },
   { code: 'CREA', en: 'Creatinine', ar: 'الكرياتينين', unit: 'mg/dL', decimals: 2, deltaPct: 50, loinc: '2160-0', ranges: [
     { ageMax: 12 * Y, low: 0.3, high: 0.7 },
     { sex: 'male', ageMin: 12 * Y + 1, low: 0.7, high: 1.3 },
-    { sex: 'female', ageMin: 12 * Y + 1, low: 0.5, high: 1.1 },
+    { sex: 'female', ageMin: 12 * Y + 1, low: 0.55, high: 1.1 },
+    ...trimesterRows('T1: 0.4 – 0.7 | T2: 0.4 – 0.8 | T3: 0.4 – 0.9', [{ low: 0.4, high: 0.7 }, { low: 0.4, high: 0.8 }, { low: 0.4, high: 0.9 }]),
   ] },
   { code: 'EGFR', en: 'eGFR (CKD-EPI 2021)', ar: 'معدل الرشح الكبي المقدّر', unit: 'mL/min/1.73m²', type: 'calculated', decimals: 0,
     formula: '142 * pow(min(CREA / if(FEMALE, 0.7, 0.9), 1), if(FEMALE, -0.241, -0.302)) * pow(max(CREA / if(FEMALE, 0.7, 0.9), 1), -1.2) * pow(0.9938, AGE) * if(FEMALE, 1.012, 1)',
     ranges: [{ ageMin: 18 * Y, low: 90, high: null, text: '≥ 90' }] },
-  { code: 'UA', en: 'Uric acid', ar: 'حمض البول', unit: 'mg/dL', decimals: 1, ranges: [{ sex: 'male', low: 3.5, high: 7.2 }, { sex: 'female', low: 2.6, high: 6.0 }] },
-  { code: 'CHOL', en: 'Total cholesterol', ar: 'الكولسترول الكلي', unit: 'mg/dL', decimals: 0, ranges: [{ low: null, high: 200, text: '< 200 desirable' }] },
-  { code: 'TG', en: 'Triglycerides', ar: 'الشحوم الثلاثية', unit: 'mg/dL', decimals: 0, ranges: [{ low: null, high: 150 }] },
-  { code: 'HDL', en: 'HDL cholesterol', ar: 'الكولسترول عالي الكثافة', unit: 'mg/dL', decimals: 0, ranges: [{ sex: 'male', low: 40, high: null }, { sex: 'female', low: 50, high: null }] },
+  { code: 'UA', en: 'Uric acid', ar: 'حمض البول', unit: 'mg/dL', decimals: 1, ranges: [
+    { sex: 'male', low: 3.5, high: 7.2 },
+    { sex: 'female', low: 2.6, high: 6.0 },
+    ...trimesterRows('T1: 2.0 – 4.2 | T2: 2.4 – 4.9 | T3: 3.1 – 6.3', [{ low: 2.0, high: 4.2 }, { low: 2.4, high: 4.9 }, { low: 3.1, high: 6.3 }]),
+  ] },
+  { code: 'CHOL', en: 'Total cholesterol', ar: 'الكولسترول الكلي', unit: 'mg/dL', decimals: 0, ranges: [
+    { low: null, high: 200, text: '< 200 (مرغوب)' },
+    pregnant({ high: 300, text: 'يرتفع فسيولوجياً (قد يصل 250–300 بالثلث 3)' }),
+  ] },
+  { code: 'TG', en: 'Triglycerides', ar: 'الشحوم الثلاثية', unit: 'mg/dL', decimals: 0, ranges: [
+    { low: null, high: 150, text: '< 150 (صائم)' },
+    pregnant({ high: 350, text: 'يرتفع فسيولوجياً (قد يصل 200–350 بالثلث 3)' }),
+  ] },
+  { code: 'HDL', en: 'HDL cholesterol', ar: 'الكولسترول عالي الكثافة', unit: 'mg/dL', decimals: 0, ranges: [
+    { sex: 'male', low: 40, high: null },
+    { sex: 'female', low: 50, high: null },
+    pregnant({ trimester: 2, low: 50, high: 80, text: 'يرتفع في الثلث الثاني (50 – 80)' }),
+  ] },
   { code: 'LDL', en: 'LDL cholesterol (calculated)', ar: 'الكولسترول منخفض الكثافة (محسوب)', unit: 'mg/dL', type: 'calculated', decimals: 0, formula: 'CHOL - HDL - TG / 5', ranges: [{ low: null, high: 130 }] },
   { code: 'VLDL', en: 'VLDL (calculated)', ar: 'VLDL (محسوب)', unit: 'mg/dL', type: 'calculated', decimals: 0, formula: 'TG / 5', ranges: [{ low: 5, high: 40 }] },
-  { code: 'ALT', en: 'ALT (SGPT)', ar: 'خميرة ALT', unit: 'U/L', decimals: 0, deltaPct: 100, ranges: [{ sex: 'male', low: 0, high: 41 }, { sex: 'female', low: 0, high: 33 }] },
-  { code: 'AST', en: 'AST (SGOT)', ar: 'خميرة AST', unit: 'U/L', decimals: 0, ranges: [{ sex: 'male', low: 0, high: 40 }, { sex: 'female', low: 0, high: 32 }] },
-  { code: 'ALP', en: 'Alkaline phosphatase', ar: 'الفوسفاتاز القلوية', unit: 'U/L', decimals: 0, ranges: [{ ageMax: 15 * Y, low: 100, high: 390 }, { ageMin: 15 * Y + 1, low: 40, high: 129 }] },
-  { code: 'GGT', en: 'Gamma-GT', ar: 'غاما جي تي', unit: 'U/L', decimals: 0, ranges: [{ sex: 'male', low: 8, high: 61 }, { sex: 'female', low: 5, high: 36 }] },
-  { code: 'TBIL', en: 'Total bilirubin', ar: 'البيليروبين الكلي', unit: 'mg/dL', decimals: 2, ranges: [{ ageMax: 7 * D, low: 1.0, high: 12.0, critHigh: 15 }, { ageMin: 8 * D, low: 0.2, high: 1.2 }] },
+  { code: 'ALT', en: 'ALT (SGPT)', ar: 'خميرة ALT', unit: 'U/L', decimals: 0, deltaPct: 100, ranges: [
+    { sex: 'male', low: 0, high: 41 },
+    { sex: 'female', low: 0, high: 33 },
+    ...trimesterRows('T1: 3 – 30 | T2: 2 – 33 | T3: 2 – 25', [{ low: 3, high: 30 }, { low: 2, high: 33 }, { low: 2, high: 25 }]),
+  ] },
+  { code: 'AST', en: 'AST (SGOT)', ar: 'خميرة AST', unit: 'U/L', decimals: 0, ranges: [
+    { sex: 'male', low: 0, high: 40 },
+    { sex: 'female', low: 0, high: 32 },
+    ...trimesterRows('T1: 4 – 32 | T2: 3 – 30 | T3: 4 – 32', [{ low: 4, high: 32 }, { low: 3, high: 30 }, { low: 4, high: 32 }]),
+  ] },
+  { code: 'ALP', en: 'Alkaline phosphatase', ar: 'الفوسفاتاز القلوية', unit: 'U/L', decimals: 0, ranges: [
+    { ageMax: 15 * Y, low: 100, high: 390 },
+    { sex: 'male', ageMin: 15 * Y + 1, low: 40, high: 129 },
+    { sex: 'female', ageMin: 15 * Y + 1, low: 35, high: 104 },
+    ...trimesterRows('T1: 32 – 100 | T2: 43 – 135 | T3: 133 – 418', [{ low: 32, high: 100 }, { low: 43, high: 135 }, { low: 133, high: 418 }]),
+  ] },
+  { code: 'GGT', en: 'Gamma-GT', ar: 'غاما جي تي', unit: 'U/L', decimals: 0, ranges: [
+    { sex: 'male', low: 10, high: 71 },
+    { sex: 'female', low: 6, high: 42 },
+    ...trimesterRows('T1: 2 – 23 | T2: 4 – 22 | T3: 3 – 26', [{ low: 2, high: 23 }, { low: 4, high: 22 }, { low: 3, high: 26 }]),
+  ] },
+  { code: 'TBIL', en: 'Total bilirubin', ar: 'البيليروبين الكلي', unit: 'mg/dL', decimals: 2, ranges: [
+    { ageMax: 7 * D, low: 1.0, high: 12.0, critHigh: 15 },
+    { ageMin: 8 * D, low: 0.2, high: 1.2 },
+    pregnant({ low: 0.1, high: 0.8, text: '0.1 – 0.8 (ينخفض قليلاً أثناء الحمل)' }),
+  ] },
   { code: 'DBIL', en: 'Direct bilirubin', ar: 'البيليروبين المباشر', unit: 'mg/dL', decimals: 2, ranges: [{ low: 0.0, high: 0.3 }] },
   { code: 'IBIL', en: 'Indirect bilirubin (calculated)', ar: 'البيليروبين غير المباشر (محسوب)', unit: 'mg/dL', type: 'calculated', decimals: 2, formula: 'TBIL - DBIL', ranges: [{ low: 0.1, high: 1.0 }] },
-  { code: 'TP', en: 'Total protein', ar: 'البروتين الكلي', unit: 'g/dL', decimals: 1, ranges: [{ low: 6.4, high: 8.3 }] },
-  { code: 'ALB', en: 'Albumin', ar: 'الألبومين', unit: 'g/dL', decimals: 1, ranges: [{ low: 3.5, high: 5.2 }] },
+  { code: 'TP', en: 'Total protein', ar: 'البروتين الكلي', unit: 'g/dL', decimals: 1, ranges: [
+    { low: 6.4, high: 8.3 },
+    ...trimesterRows('T1: 6.2 – 7.6 | T2: 5.7 – 6.9 | T3: 5.6 – 6.7', [{ low: 6.2, high: 7.6 }, { low: 5.7, high: 6.9 }, { low: 5.6, high: 6.7 }]),
+  ] },
+  { code: 'ALB', en: 'Albumin', ar: 'الألبومين', unit: 'g/dL', decimals: 1, ranges: [
+    { low: 3.5, high: 5.2 },
+    ...trimesterRows('T1: 3.1 – 5.1 | T2: 2.6 – 4.5 | T3: 2.3 – 4.2', [{ low: 3.1, high: 5.1 }, { low: 2.6, high: 4.5 }, { low: 2.3, high: 4.2 }]),
+  ] },
   { code: 'GLOB', en: 'Globulin (calculated)', ar: 'الغلوبولين (محسوب)', unit: 'g/dL', type: 'calculated', decimals: 1, formula: 'TP - ALB', ranges: [{ low: 2.0, high: 3.5 }] },
-  { code: 'AGR', en: 'A/G ratio (calculated)', ar: 'نسبة الألبومين/الغلوبولين', unit: '', type: 'calculated', decimals: 2, formula: 'ALB / (TP - ALB)', ranges: [{ low: 1.1, high: 2.5 }] },
-  { code: 'NA', en: 'Sodium', ar: 'الصوديوم', unit: 'mmol/L', decimals: 0, ranges: [{ low: 136, high: 145, critLow: 120, critHigh: 160 }] },
-  { code: 'K', en: 'Potassium', ar: 'البوتاسيوم', unit: 'mmol/L', decimals: 1, ranges: [{ low: 3.5, high: 5.1, critLow: 2.5, critHigh: 6.5 }] },
-  { code: 'CL', en: 'Chloride', ar: 'الكلور', unit: 'mmol/L', decimals: 0, ranges: [{ low: 98, high: 107 }] },
-  { code: 'CA', en: 'Calcium', ar: 'الكالسيوم', unit: 'mg/dL', decimals: 1, ranges: [{ low: 8.6, high: 10.2, critLow: 6.0, critHigh: 13.0 }] },
-  { code: 'MG', en: 'Magnesium', ar: 'المغنيزيوم', unit: 'mg/dL', decimals: 1, ranges: [{ low: 1.6, high: 2.6 }] },
-  { code: 'PHOS', en: 'Phosphorus', ar: 'الفوسفور', unit: 'mg/dL', decimals: 1, ranges: [{ ageMax: 12 * Y, low: 4.0, high: 7.0 }, { ageMin: 12 * Y + 1, low: 2.5, high: 4.5 }] },
-  { code: 'CRP', en: 'C-reactive protein', ar: 'البروتين الارتكاسي C', unit: 'mg/L', decimals: 1, ranges: [{ low: null, high: 5 }] },
-  { code: 'IRON', en: 'Serum iron', ar: 'الحديد', unit: 'µg/dL', decimals: 0, ranges: [{ sex: 'male', low: 65, high: 175 }, { sex: 'female', low: 50, high: 170 }] },
-  { code: 'AMY', en: 'Amylase', ar: 'الأميلاز', unit: 'U/L', decimals: 0, ranges: [{ low: 28, high: 100 }] },
-  { code: 'CK', en: 'Creatine kinase', ar: 'الكرياتين كيناز', unit: 'U/L', decimals: 0, ranges: [{ sex: 'male', low: 39, high: 308 }, { sex: 'female', low: 26, high: 192 }] },
-  { code: 'LDH', en: 'LDH', ar: 'نازعة هيدروجين اللاكتات', unit: 'U/L', decimals: 0, ranges: [{ low: 135, high: 225 }] },
-  { code: 'HBA1C', en: 'HbA1c', ar: 'الخضاب السكري', unit: '%', decimals: 1, deltaPct: 25, ranges: [{ low: 4.0, high: 5.6, text: '< 5.7 normal · 5.7–6.4 prediabetes · ≥ 6.5 diabetes' }] },
+  { code: 'AGR', en: 'A/G ratio (calculated)', ar: 'نسبة الألبومين/الغلوبولين', unit: '', type: 'calculated', decimals: 2, formula: 'ALB / (TP - ALB)', ranges: [{ low: 1.1, high: 2.2 }] },
+  { code: 'NA', en: 'Sodium', ar: 'الصوديوم', unit: 'mmol/L', decimals: 0, ranges: [
+    { low: 136, high: 145, critLow: 120, critHigh: 160 },
+    pregnant({ low: 130, high: 140, critLow: 120, critHigh: 160, text: '130 – 140 (ينخفض بـ 3–5 mmol/L بالحمل)' }),
+  ] },
+  { code: 'K', en: 'Potassium', ar: 'البوتاسيوم', unit: 'mmol/L', decimals: 1, ranges: [
+    { low: 3.5, high: 5.1, critLow: 2.5, critHigh: 6.5 },
+    pregnant({ low: 3.3, high: 5.0, critLow: 2.5, critHigh: 6.5 }),
+  ] },
+  { code: 'CL', en: 'Chloride', ar: 'الكلور', unit: 'mmol/L', decimals: 0, ranges: [{ low: 98, high: 107 }, pregnant({ low: 97, high: 109 })] },
+  { code: 'CA', en: 'Calcium', ar: 'الكالسيوم', unit: 'mg/dL', decimals: 1, ranges: [
+    { low: 8.6, high: 10.2, critLow: 6.0, critHigh: 13.0 },
+    ...trimesterRows('T1: 8.8 – 10.6 | T2: 8.2 – 9.0 | T3: 8.2 – 9.7 (ينخفض الكلي لتناقص الألبومين)', [{ low: 8.8, high: 10.6 }, { low: 8.2, high: 9.0 }, { low: 8.2, high: 9.7 }], { critLow: 6.0, critHigh: 13.0 }),
+  ] },
+  { code: 'MG', en: 'Magnesium', ar: 'المغنيزيوم', unit: 'mg/dL', decimals: 1, ranges: [{ low: 1.7, high: 2.4 }, pregnant({ low: 1.5, high: 2.2, text: '1.5 – 2.2 (ينخفض قليلاً بالحمل)' })] },
+  { code: 'PHOS', en: 'Phosphorus', ar: 'الفوسفور', unit: 'mg/dL', decimals: 1, ranges: [
+    { ageMax: 12 * Y, low: 4.0, high: 7.0 },
+    { ageMin: 12 * Y + 1, low: 2.5, high: 4.5 },
+    ...trimesterRows('T1: 3.1 – 4.6 | T2: 2.5 – 4.6 | T3: 2.8 – 4.8', [{ low: 3.1, high: 4.6 }, { low: 2.5, high: 4.6 }, { low: 2.8, high: 4.8 }]),
+  ] },
+  { code: 'CRP', en: 'C-reactive protein', ar: 'البروتين الارتكاسي C', unit: 'mg/L', decimals: 1, ranges: [{ low: null, high: 5 }, pregnant({ high: 10, text: 'قد يصل فسيولوجياً حتى 8.0 – 10.0' })] },
+  { code: 'IRON', en: 'Serum iron', ar: 'الحديد', unit: 'µg/dL', decimals: 0, ranges: [
+    { sex: 'male', low: 65, high: 175 },
+    { sex: 'female', low: 50, high: 170 },
+    ...trimesterRows('T1: 72 – 143 | T2: 44 – 178 | T3: 30 – 193', [{ low: 72, high: 143 }, { low: 44, high: 178 }, { low: 30, high: 193 }]),
+  ] },
+  { code: 'AMY', en: 'Amylase', ar: 'الأميلاز', unit: 'U/L', decimals: 0, ranges: [
+    { low: 28, high: 100 },
+    ...trimesterRows('T1: 24 – 83 | T2: 16 – 73 | T3: 15 – 81', [{ low: 24, high: 83 }, { low: 16, high: 73 }, { low: 15, high: 81 }]),
+  ] },
+  { code: 'CK', en: 'Creatine kinase', ar: 'الكرياتين كيناز', unit: 'U/L', decimals: 0, ranges: [
+    { sex: 'male', low: 39, high: 308 },
+    { sex: 'female', low: 26, high: 192 },
+    pregnant({ low: 26, high: 192, text: '26 – 192 · ينخفض قليلاً في الثلث الأول والثاني' }),
+  ] },
+  { code: 'LDH', en: 'LDH', ar: 'نازعة هيدروجين اللاكتات', unit: 'U/L', decimals: 0, ranges: [
+    { sex: 'male', low: 135, high: 225 },
+    { sex: 'female', low: 135, high: 214 },
+    ...trimesterRows('T1: 78 – 433 | T2: 80 – 447 | T3: 82 – 524', [{ low: 78, high: 433 }, { low: 80, high: 447 }, { low: 82, high: 524 }]),
+  ] },
+  { code: 'HBA1C', en: 'HbA1c', ar: 'الخضاب السكري', unit: '%', decimals: 1, deltaPct: 25, ranges: [
+    { low: 4.0, high: 5.6, text: '4.0 – 5.6 طبيعي · 5.7 – 6.4 ما قبل السكري · ≥ 6.5 سكري' },
+    pregnant({ low: 4.5, high: 5.7, text: '4.5 – 5.7 (ينخفض قليلاً بالثلث 1 و2)' }),
+  ] },
   // Immunology & hormones
-  { code: 'TSH', en: 'TSH', ar: 'الهرمون المنبه للدرق', unit: 'µIU/mL', decimals: 3, ranges: [{ low: 0.27, high: 4.2 }] },
-  { code: 'FT4', en: 'Free T4', ar: 'الثيروكسين الحر', unit: 'ng/dL', decimals: 2, ranges: [{ low: 0.93, high: 1.7 }] },
-  { code: 'FT3', en: 'Free T3', ar: 'ثلاثي يود الثيرونين الحر', unit: 'pg/mL', decimals: 2, ranges: [{ low: 2.0, high: 4.4 }] },
-  { code: 'VITD', en: '25-OH vitamin D', ar: 'فيتامين د', unit: 'ng/mL', decimals: 1, ranges: [{ low: 30, high: 100, text: '< 20 deficient · 20–29 insufficient · 30–100 sufficient' }] },
-  { code: 'B12', en: 'Vitamin B12', ar: 'فيتامين ب12', unit: 'pg/mL', decimals: 0, ranges: [{ low: 197, high: 771 }] },
-  { code: 'FERR', en: 'Ferritin', ar: 'الفيريتين', unit: 'ng/mL', decimals: 1, ranges: [{ sex: 'male', low: 30, high: 400 }, { sex: 'female', low: 13, high: 150 }] },
-  { code: 'PSA', en: 'Total PSA', ar: 'المستضد البروستاتي النوعي', unit: 'ng/mL', decimals: 2, ranges: [{ sex: 'male', low: null, high: 4.0 }] },
-  { code: 'BHCG', en: 'β-hCG', ar: 'هرمون الحمل', unit: 'mIU/mL', decimals: 1, ranges: [{ sex: 'female', low: null, high: 5, text: '< 5 not pregnant' }, { sex: 'male', low: null, high: 2 }] },
-  { code: 'PRL', en: 'Prolactin', ar: 'البرولاكتين', unit: 'ng/mL', decimals: 1, ranges: [{ sex: 'male', low: 4.0, high: 15.2 }, { sex: 'female', low: 4.8, high: 23.3 }] },
-  { code: 'INS', en: 'Insulin (fasting)', ar: 'الأنسولين', unit: 'µIU/mL', decimals: 1, ranges: [{ low: 2.6, high: 24.9 }] },
-  { code: 'PCT', en: 'Procalcitonin', ar: 'البروكالسيتونين', unit: 'ng/mL', decimals: 2, ranges: [{ low: null, high: 0.5, critHigh: 10 }] },
-  { code: 'TNI', en: 'Troponin I', ar: 'التروبونين I', unit: 'ng/mL', decimals: 3, ranges: [{ low: null, high: 0.04, critHigh: 0.5 }] },
-  { code: 'DDIMER', en: 'D-dimer', ar: 'دي-دايمر', unit: 'ng/mL FEU', decimals: 0, ranges: [{ low: null, high: 500 }] },
+  { code: 'TSH', en: 'TSH', ar: 'الهرمون المنبه للدرق', unit: 'µIU/mL', decimals: 3, ranges: [
+    { low: 0.27, high: 4.2 },
+    ...trimesterRows('T1: 0.1 – 2.5 | T2: 0.2 – 3.0 | T3: 0.3 – 3.0', [{ low: 0.1, high: 2.5 }, { low: 0.2, high: 3.0 }, { low: 0.3, high: 3.0 }]),
+  ] },
+  { code: 'FT4', en: 'Free T4', ar: 'الثيروكسين الحر', unit: 'ng/dL', decimals: 2, ranges: [
+    { low: 0.93, high: 1.7 },
+    ...trimesterRows('T1: 0.9 – 1.6 | T2: 0.8 – 1.4 | T3: 0.7 – 1.3', [{ low: 0.9, high: 1.6 }, { low: 0.8, high: 1.4 }, { low: 0.7, high: 1.3 }]),
+  ] },
+  { code: 'FT3', en: 'Free T3', ar: 'ثلاثي يود الثيرونين الحر', unit: 'pg/mL', decimals: 2, ranges: [
+    { low: 2.0, high: 4.4 },
+    ...trimesterRows('T1: 2.1 – 4.2 | T2: 2.0 – 3.9 | T3: 1.9 – 3.7', [{ low: 2.1, high: 4.2 }, { low: 2.0, high: 3.9 }, { low: 1.9, high: 3.7 }]),
+  ] },
+  { code: 'VITD', en: '25-OH vitamin D', ar: 'فيتامين د', unit: 'ng/mL', decimals: 1, ranges: [{ low: 30, high: 100, text: '30.0 – 100.0 (كافٍ) · نقص < 20 · عدم كفاية 20–29' }] },
+  { code: 'B12', en: 'Vitamin B12', ar: 'فيتامين ب12', unit: 'pg/mL', decimals: 0, ranges: [{ low: 200, high: 900 }, pregnant({ low: 130, high: 650, text: 'ينخفض فسيولوجياً بالمصل (130 – 650)' })] },
+  { code: 'FERR', en: 'Ferritin', ar: 'الفيريتين', unit: 'ng/mL', decimals: 1, ranges: [
+    { sex: 'male', low: 30, high: 400 },
+    { sex: 'female', low: 15, high: 150 },
+    ...trimesterRows('T1: 6 – 130 | T2: 2 – 230 | T3: 0 – 116', [{ low: 6, high: 130 }, { low: 2, high: 230 }, { low: 0, high: 116 }]),
+  ] },
+  { code: 'PSA', en: 'Total PSA', ar: 'المستضد البروستاتي النوعي', unit: 'ng/mL', decimals: 2, ranges: [
+    { sex: 'male', ageMax: 50 * Y, low: null, high: 2.5, text: '< 2.5 (عمر < 50)' },
+    { sex: 'male', ageMin: 50 * Y + 1, ageMax: 60 * Y, low: null, high: 3.5, text: '< 3.5 (عمر 50 – 59)' },
+    { sex: 'male', ageMin: 60 * Y + 1, low: null, high: 4.0 },
+  ] },
+  { code: 'BHCG', en: 'β-hCG', ar: 'هرمون الحمل', unit: 'mIU/mL', decimals: 1, ranges: [
+    { sex: 'female', low: null, high: 5, text: '< 5.0 (غير حامل)' },
+    { sex: 'male', low: null, high: 2, text: '< 2.0 (سالب)' },
+    pregnant({ text: 'أسبوع 4: 10 – 750 | أسبوع 8: 32,000 – 210,000' }),
+  ] },
+  { code: 'PRL', en: 'Prolactin', ar: 'البرولاكتين', unit: 'ng/mL', decimals: 1, ranges: [
+    { sex: 'male', low: 4.0, high: 15.2 },
+    { sex: 'female', low: 4.8, high: 23.3, text: '4.8 – 23.3 (غير حامل)' },
+    pregnant({ text: 'يرتفع تدريجياً (T1: 36–213 | T3: 130–370)' }),
+    pregnant({ trimester: 1, low: 36, high: 213 }),
+    pregnant({ trimester: 3, low: 130, high: 370 }),
+  ] },
+  { code: 'INS', en: 'Insulin (fasting)', ar: 'الأنسولين', unit: 'µIU/mL', decimals: 1, ranges: [
+    { low: 2.6, high: 24.9, text: '2.6 – 24.9 (صائم)' },
+    pregnant({ low: 2.6, high: 24.9, text: '2.6 – 24.9 · يرتفع في الثلث 2 و3 (مقاومة أنسولين فسيولوجية)' }),
+  ] },
+  { code: 'PCT', en: 'Procalcitonin', ar: 'البروكالسيتونين', unit: 'ng/mL', decimals: 2, ranges: [{ low: null, high: 0.05, critHigh: 10, text: '< 0.05 (طبيعي) | < 0.5 (إنتان موضعي)' }] },
+  { code: 'TNI', en: 'Troponin I', ar: 'التروبونين I', unit: 'ng/mL', decimals: 3, ranges: [
+    // The guide gives high-sensitivity values in ng/L (hs-TnI < 34 men, < 16 women).
+    { sex: 'male', low: null, high: 0.034, critHigh: 0.5, text: '< 0.034 (hs-TnI < 34 ng/L)' },
+    { sex: 'female', low: null, high: 0.016, critHigh: 0.5, text: '< 0.016 (hs-TnI < 16 ng/L)' },
+  ] },
+  { code: 'DDIMER', en: 'D-dimer', ar: 'دي-دايمر', unit: 'ng/mL FEU', decimals: 0, ranges: [
+    { low: null, high: 500 },
+    ...trimesterRows('T1: < 950 | T2: < 1300 | T3: < 1700', [{ high: 950 }, { high: 1300 }, { high: 1700 }]),
+  ] },
   // Serology
-  { code: 'RF', en: 'Rheumatoid factor', ar: 'العامل الرثواني', unit: 'IU/mL', decimals: 1, ranges: [{ low: null, high: 14 }] },
+  { code: 'RF', en: 'Rheumatoid factor', ar: 'العامل الرثواني', unit: 'IU/mL', decimals: 1, ranges: [{ low: null, high: 14, text: '< 14 – 20 IU/mL (سالب)' }] },
   { code: 'ASO', en: 'ASO titre', ar: 'أضداد الستربتوليزين O', unit: 'IU/mL', decimals: 0, ranges: [{ low: null, high: 200 }] },
   { code: 'WIDAL_O', en: 'Widal O (S. typhi)', ar: 'فيدال O', type: 'option', options: titers, ranges: [{ text: '< 1/80' }] },
   { code: 'WIDAL_H', en: 'Widal H (S. typhi)', ar: 'فيدال H', type: 'option', options: titers, ranges: [{ text: '< 1/80' }] },
   { code: 'BRUC', en: 'Brucella (Wright)', ar: 'رايت (البروسيلا)', type: 'option', options: titers, ranges: [{ text: '< 1/80' }] },
-  { code: 'HBSAG', en: 'HBs antigen', ar: 'مستضد التهاب الكبد B', type: 'option', options: negPos, ranges: [{ text: 'Negative' }] },
-  { code: 'HCV', en: 'HCV antibodies', ar: 'أضداد التهاب الكبد C', type: 'option', options: negPos, ranges: [{ text: 'Negative' }] },
+  { code: 'HBSAG', en: 'HBs antigen', ar: 'مستضد التهاب الكبد B', type: 'option', options: negPos, ranges: [{ text: 'سالب (< 0.05 IU/mL أو Index < 1.0)' }] },
+  { code: 'HCV', en: 'HCV antibodies', ar: 'أضداد التهاب الكبد C', type: 'option', options: negPos, ranges: [{ text: 'سالب (Index < 1.0)' }] },
   { code: 'HIV', en: 'HIV 1/2 antibodies', ar: 'أضداد فيروس العوز المناعي', type: 'option', options: negPos, ranges: [{ text: 'Negative' }] },
   // Coagulation
-  { code: 'PT', en: 'Prothrombin time', ar: 'زمن البروثرومبين', unit: 'sec', decimals: 1, ranges: [{ low: 11.0, high: 13.5 }] },
-  { code: 'INR', en: 'INR', ar: 'النسبة الدولية المعيارية', unit: '', decimals: 2, ranges: [{ low: 0.8, high: 1.2, critHigh: 5.0 }] },
-  { code: 'APTT', en: 'APTT', ar: 'زمن الثرومبوبلاستين الجزئي', unit: 'sec', decimals: 1, ranges: [{ low: 25, high: 35, critHigh: 100 }] },
+  { code: 'PT', en: 'Prothrombin time', ar: 'زمن البروثرومبين', unit: 'sec', decimals: 1, ranges: [{ low: 11.0, high: 13.5 }, pregnant({ low: 9.5, high: 13.0 })] },
+  { code: 'INR', en: 'INR', ar: 'النسبة الدولية المعيارية', unit: '', decimals: 2, ranges: [{ low: 0.8, high: 1.2, critHigh: 5.0 }, pregnant({ low: 0.8, high: 1.1, critHigh: 5.0 })] },
+  { code: 'APTT', en: 'APTT', ar: 'زمن الثرومبوبلاستين الجزئي', unit: 'sec', decimals: 1, ranges: [{ low: 25, high: 35, critHigh: 100 }, pregnant({ low: 24, high: 35, critHigh: 100 })] },
   // Urine
   { code: 'U_COLOR', en: 'Colour', ar: 'اللون', type: 'option', options: ['Yellow', 'Pale yellow', 'Dark yellow', 'Amber', 'Red'], ranges: [{ text: 'Yellow/Pale yellow' }] },
   { code: 'U_APPEAR', en: 'Appearance', ar: 'المظهر', type: 'option', options: ['Clear', 'Slightly turbid', 'Turbid'], ranges: [{ text: 'Clear' }] },
   { code: 'U_SG', en: 'Specific gravity', ar: 'الكثافة النوعية', unit: '', decimals: 3, ranges: [{ low: 1.005, high: 1.03 }] },
-  { code: 'U_PH', en: 'pH', ar: 'درجة الحموضة', unit: '', decimals: 1, ranges: [{ low: 5.0, high: 8.0 }] },
+  { code: 'U_PH', en: 'pH', ar: 'درجة الحموضة', unit: '', decimals: 1, ranges: [{ low: 4.5, high: 8.0 }] },
   { code: 'U_PRO', en: 'Protein', ar: 'البروتين', type: 'option', options: dipstick, ranges: [{ text: 'Negative' }] },
-  { code: 'U_GLU', en: 'Glucose', ar: 'السكر', type: 'option', options: dipstick, ranges: [{ text: 'Negative' }] },
+  { code: 'U_GLU', en: 'Glucose', ar: 'السكر', type: 'option', options: dipstick, ranges: [{ text: 'Negative' }, pregnant({ text: 'Negative/Trace', note: 'بيلة سكرية خفيفة قد تحدث فسيولوجياً أثناء الحمل' })] },
   { code: 'U_KET', en: 'Ketones', ar: 'الكيتونات', type: 'option', options: dipstick, ranges: [{ text: 'Negative' }] },
   { code: 'U_BLD', en: 'Blood', ar: 'الدم', type: 'option', options: dipstick, ranges: [{ text: 'Negative' }] },
   { code: 'U_NIT', en: 'Nitrite', ar: 'النتريت', type: 'option', options: negPos, ranges: [{ text: 'Negative' }] },
@@ -261,10 +404,15 @@ const STARTER_ANALYTES: AnalyteDef[] = [
   // Microbiology
   { code: 'CULTURE', en: 'Culture & sensitivity', ar: 'الزرع والتحسس', type: 'culture', decimals: 0 },
   // Blood gas
-  { code: 'PH', en: 'pH', ar: 'درجة الحموضة', unit: '', decimals: 3, ranges: [{ low: 7.35, high: 7.45, critLow: 7.2, critHigh: 7.6 }] },
-  { code: 'PCO2', en: 'pCO₂', ar: 'الضغط الجزئي لثاني أكسيد الكربون', unit: 'mmHg', decimals: 1, ranges: [{ low: 35, high: 45, critLow: 20, critHigh: 70 }] },
-  { code: 'PO2', en: 'pO₂', ar: 'الضغط الجزئي للأكسجين', unit: 'mmHg', decimals: 1, ranges: [{ low: 80, high: 100, critLow: 40 }] },
-  { code: 'HCO3', en: 'Bicarbonate', ar: 'البيكربونات', unit: 'mmol/L', decimals: 1, ranges: [{ low: 22, high: 26 }] },
+  { code: 'PH', en: 'pH', ar: 'درجة الحموضة', unit: '', decimals: 3, ranges: [{ low: 7.35, high: 7.45, critLow: 7.2, critHigh: 7.6 }, pregnant({ low: 7.4, high: 7.46, critLow: 7.2, critHigh: 7.6 })] },
+  { code: 'PCO2', en: 'pCO₂', ar: 'الضغط الجزئي لثاني أكسيد الكربون', unit: 'mmHg', decimals: 1, ranges: [{ low: 35, high: 45, critLow: 20, critHigh: 70 }, pregnant({ low: 28, high: 32, critLow: 20, critHigh: 70 })] },
+  { code: 'PO2', en: 'pO₂', ar: 'الضغط الجزئي للأكسجين', unit: 'mmHg', decimals: 1, ranges: [{ low: 80, high: 100, critLow: 40 }, pregnant({ low: 90, high: 105, critLow: 40 })] },
+  { code: 'HCO3', en: 'Bicarbonate', ar: 'البيكربونات', unit: 'mmol/L', decimals: 1, ranges: [
+    { low: 22, high: 26 },
+    // Serum bicarbonate (the tariff's own line) has its own range.
+    { sample: 'SER', low: 22, high: 29 },
+    pregnant({ sample: 'SER', low: 18, high: 22, text: '18 – 22 (قلاء تنفسي معاوض)' }),
+  ] },
 ];
 
 const CBC = ['WBC', 'RBC', 'HGB', 'HCT', 'MCV', 'MCH', 'MCHC', 'RDW', 'PLT', 'MPV', 'NEUT%', 'LYMPH%', 'MONO%', 'EOS%', 'BASO%', 'NEUT#', 'LYMPH#', 'MONO#', 'EOS#', 'BASO#'];
@@ -409,7 +557,7 @@ function uniqueNames(names: string[], exclude: string[]): string[] {
   return out;
 }
 
-/** A starter test with the tariff's official units, number and names. */
+/** A starter test with the tariff's official units, number, names and the guide's notes. */
 function withTariff(t: TestDef): TestDef {
   const row = tariffByCode.get(t.code);
   const same = SAME_LINE[t.code] ? tariffByNo.get(SAME_LINE[t.code]!) : undefined;
@@ -423,22 +571,25 @@ function withTariff(t: TestDef): TestDef {
     tariffNo: row && !row.code ? row.no : same?.no,
     short: names?.short ?? row?.short,
     aliases: uniqueNames([...(names?.aliases ?? []), ...official], [t.code, t.en, t.ar]),
+    notes: t.notes ?? (row && !row.code ? guideNotes(row.no) : undefined),
   };
 }
 
 const NORMAL_OPTION = new Set(['Negative', 'Not detected', 'Compatible']);
 
-/** One analyte for each tariff test that reports a single new result. */
-const TARIFF_ANALYTES: AnalyteDef[] = TARIFF.filter((r) => r.code && !r.analytes).map((r) => ({
-  code: r.code!,
-  en: r.en,
-  ar: r.ar,
-  unit: r.unit,
-  type: r.type ?? 'text',
-  decimals: r.type === 'numeric' ? 2 : 0,
-  options: r.options,
-  ranges: r.options && NORMAL_OPTION.has(r.options[0]!) ? [{ text: r.options[0]! }] : undefined,
-}));
+/** One analyte for each tariff test that reports a single new result, with the guide's ranges. */
+const TARIFF_ANALYTES: AnalyteDef[] = TARIFF.filter((r) => r.code && !r.analytes).map((r) =>
+  guideAnalyte(r, {
+    code: r.code!,
+    en: r.en,
+    ar: r.ar,
+    unit: r.unit,
+    type: r.type ?? 'text',
+    decimals: r.type === 'numeric' ? 2 : 0,
+    options: r.options,
+    ranges: r.options && NORMAL_OPTION.has(r.options[0]!) ? [{ text: r.options[0]! }] : undefined,
+  }),
+);
 
 /** Every tariff line the starter tests don't already cover. */
 const TARIFF_TESTS: TestDef[] = TARIFF.filter((r) => r.code).map((r) => ({
@@ -455,9 +606,17 @@ const TARIFF_TESTS: TestDef[] = TARIFF.filter((r) => r.code).map((r) => ({
   short: r.short,
   aliases: uniqueNames(r.aliases, [r.code!, r.en, r.ar]),
   tariffNo: r.no,
+  notes: guideNotes(r.no, r.code),
 }));
 
-export const ANALYTES: AnalyteDef[] = [...STARTER_ANALYTES, ...TARIFF_ANALYTES];
+/** The pregnancy sheet's explanation on the pregnancy ranges of the analytes it covers. */
+function withPregnancyNotes(a: AnalyteDef): AnalyteDef {
+  const note = pregnancyNote(a.code);
+  if (!note || !a.ranges) return a;
+  return { ...a, ranges: a.ranges.map((r) => (r.pregnant && !r.note ? { ...r, note } : r)) };
+}
+
+export const ANALYTES: AnalyteDef[] = [...STARTER_ANALYTES, ...TARIFF_ANALYTES].map(withPregnancyNotes);
 export const TESTS: TestDef[] = [...STARTER_TESTS.map(withTariff), ...TARIFF_TESTS];
 
 export const PACKAGES = [

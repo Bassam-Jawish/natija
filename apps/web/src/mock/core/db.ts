@@ -94,8 +94,8 @@ export type StoreState = {
   seededAt: number | null;
 };
 
-/** Bumped when the demo data changes shape (v2: licenses, microbiology; v3: price list, costs, conditions, TAT in minutes): older saved data is recreated. */
-export const STATE_VERSION = 3;
+/** Bumped when the demo data changes shape (v2: licenses, microbiology; v3: price list, costs, conditions, TAT in minutes; v4: the reference guide's ranges, pregnancy and trimester): older saved data is recreated. */
+export const STATE_VERSION = 4;
 
 export const state: StoreState = { version: STATE_VERSION, data: {}, seq: {}, counters: {}, files: {}, seededAt: null };
 

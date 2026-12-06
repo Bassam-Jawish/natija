@@ -7,7 +7,7 @@
  */
 import { orderCreateInput, patientCreateInput, simulateBody } from '@natija/contracts';
 import { ageInDays, antibioticsForGroup, selectRange, type RangeRow } from '@natija/domain';
-import { LABS, PROFILES, createRng, demoCulture, hashSeed, labPicture, makePatient, pickProfile, type AnalyteMeta, type Rng, type SimPatient } from '@natija/db/seed/data';
+import { LABS, PROFILES, createRng, demoCulture, demoPregnancy, hashSeed, labPicture, makePatient, pickProfile, type AnalyteMeta, type Rng, type SimPatient } from '@natija/db/seed/data';
 import { setClock, withContext } from '../core/context';
 import { by, find, insert, rows, update, type Row } from '../core/db';
 import { authFor } from '../modules/auth';
@@ -531,7 +531,7 @@ async function createOrderJob(w: World, o: OrderSim, { at, later }: { at: number
       priority: o.priority,
       clinicalInfo: rng.chance(0.7) ? rng.pick(spec.clinicalAr) : null,
       fasting: o.codes.some((c) => FASTING_TESTS.has(c)) && rng.chance(0.7),
-      pregnant: p.profile === 'pregnancy' && o.visit > 0,
+      ...demoPregnancy(p, o.visit, o.codes),
       deliveryChannel: o.channel,
       branchId: w.branches.other && rng.chance(0.25) ? w.branches.other : w.branches.main,
       items,

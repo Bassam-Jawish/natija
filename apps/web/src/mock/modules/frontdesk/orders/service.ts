@@ -389,6 +389,7 @@ export function createOrder(input: CreateOrderInput, opts: { canApproveDiscount:
     notes: optText(input.notes),
     fasting: input.fasting === true,
     pregnant: patient.sex === 'female' && input.pregnant === true,
+    trimester: patient.sex === 'female' && input.pregnant === true ? trimesterOf(input.trimester) : null,
     deliveryChannel: oneOf(input.deliveryChannel, DELIVERY_CHANNELS, 'print'),
     portalCode: portalCode(),
     createdBy: userId,
@@ -627,6 +628,7 @@ export function getOrder(id: string): OrderDetail {
     notes: o.notes,
     fasting: o.fasting,
     pregnant: o.pregnant,
+    trimester: o.trimester ?? null,
     deliveryChannel: o.deliveryChannel,
     portalCode: o.portalCode,
     version: o.version,
@@ -655,7 +657,12 @@ export function getOrder(id: string): OrderDetail {
 
 /* ------------------------------------------------------------------ edit */
 
-const EDITABLE = ['doctorId', 'referralClinic', 'priority', 'clinicalInfo', 'notes', 'deliveryChannel', 'fasting', 'pregnant', 'externalRef'] as const;
+const EDITABLE = ['doctorId', 'referralClinic', 'priority', 'clinicalInfo', 'notes', 'deliveryChannel', 'fasting', 'pregnant', 'trimester', 'externalRef'] as const;
+
+/** 1, 2 or 3; anything else is "not known". */
+function trimesterOf(value: unknown): 1 | 2 | 3 | null {
+  return value === 1 || value === 2 || value === 3 ? value : null;
+}
 
 /** A sent header field as stored; undefined when it can't be stored (an unknown priority…). */
 function editValue(key: (typeof EDITABLE)[number], value: unknown): unknown {
@@ -667,6 +674,8 @@ function editValue(key: (typeof EDITABLE)[number], value: unknown): unknown {
     case 'fasting':
     case 'pregnant':
       return typeof value === 'boolean' ? value : undefined;
+    case 'trimester':
+      return trimesterOf(value);
     case 'doctorId':
       return value ?? null;
     default:
@@ -685,12 +694,15 @@ export function updateOrder(id: string, input: UpdateOrderInput): OrderDetail {
   if (input.version !== undefined && order.version !== input.version) throw conflict('version_conflict', 'Someone else changed this order. Reload it and try again.');
   if (input.doctorId && !find('doctors', input.doctorId)) throw badRequest('doctor_not_found', 'Unknown doctor.');
   const female = find('patients', order.patientId)?.sex === 'female';
+  // A trimester only goes with a pregnancy.
+  const pregnantAfter = typeof input.pregnant === 'boolean' ? input.pregnant && female : order.pregnant;
+  const sent: UpdateOrderInput = pregnantAfter ? input : { ...input, trimester: null };
   const before: Record<string, unknown> = {};
   const after: Record<string, unknown> = {};
   const patch: Record<string, unknown> = {};
   for (const key of EDITABLE) {
-    if (input[key] === undefined) continue;
-    let value = editValue(key, input[key]);
+    if (sent[key] === undefined) continue;
+    let value = editValue(key, sent[key]);
     if (value === undefined) continue;
     if (key === 'pregnant' && value === true && !female) value = false;
     if ((order[key] ?? null) === (value ?? null)) continue;

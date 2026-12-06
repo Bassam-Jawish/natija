@@ -101,9 +101,27 @@ describe('reference ranges', () => {
     expect(res.statusCode).toBe(400);
     expect(res.json().code).toBe('range_overlap');
     expect(res.json().errors['rows.1']).toEqual(['overlap:0']);
-    // Nothing was replaced.
+    // Nothing was replaced: the five ranges by age and sex, and the four for pregnancy.
     const detail = (await ownerC.get(`/catalog/analytes/${id}`)).json();
-    expect(detail.ranges.length).toBe(5);
+    expect(detail.ranges.length).toBe(9);
+    expect(detail.ranges.filter((r: { pregnant: boolean }) => r.pregnant)).toHaveLength(4);
+  });
+
+  it('keeps pregnancy rows for women and checks them apart from the others', async () => {
+    const id = await analyteId('TSH');
+    const male = await ownerC.put(`/catalog/analytes/${id}/ranges`, { rows: [{ sex: 'male', pregnant: true, low: 0.1, high: 2.5 }] });
+    expect(male.statusCode).toBe(400);
+    const res = await ownerC.put(`/catalog/analytes/${id}/ranges`, {
+      rows: [
+        { low: 0.27, high: 4.2 },
+        { sex: 'female', pregnant: true, low: 0.1, high: 3.0 },
+        { sex: 'female', pregnant: true, trimester: 1, low: 0.1, high: 2.5 },
+        { sex: 'female', pregnant: true, trimester: 2, low: 0.2, high: 3.0 },
+      ],
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().check.ok).toBe(true);
+    expect(res.json().ranges.map((r: { trimester: number | null }) => r.trimester)).toEqual(expect.arrayContaining([null, 1, 2]));
   });
 
   it('accepts the same ages for different sexes and reports age gaps as warnings', async () => {
@@ -396,7 +414,7 @@ describe('analytics', () => {
     await q(`update tests set reagent_cost = 2000, consumables_cost = 500 where lab_id = $1 and code = 'ABG'`, [labId]);
     await q(`update tests set reagent_cost = null, consumables_cost = null where lab_id = $1 and code = 'ABO'`, [labId]);
 
-    const weekly = await ownerC.get('/analytics/weekly', { weeks: 4 });
+    const weekly = await ownerC.get('/analytics/weekly', { weeks: '4' });
     expect(weekly.statusCode).toBe(200);
     const w = weekly.json();
     expect(w.weekStartsOn).toBe(6);
@@ -447,7 +465,7 @@ describe('analytics', () => {
     expect(p.netProfit).toBeCloseTo(p.grossProfit - p.expenses, 1);
 
     for (const report of ['weekly', 'points']) {
-      const xlsx = await ownerC.get(`/analytics/export/${report}`, { lang: 'en', weeks: 4 });
+      const xlsx = await ownerC.get(`/analytics/export/${report}`, { lang: 'en', weeks: '4' });
       expect(xlsx.statusCode).toBe(200);
       expect(xlsx.rawPayload.subarray(0, 2).toString()).toBe('PK');
     }
