@@ -178,7 +178,12 @@ export function OrderOverview({ order }: { order: OrderDetail }) {
                   order.fasting || order.pregnant ? (
                     <span className="flex flex-wrap gap-1">
                       {order.fasting ? <Badge tone="info">{t('order.fasting')}</Badge> : null}
-                      {order.pregnant ? <Badge tone="violet">{t('order.pregnant')}</Badge> : null}
+                      {order.pregnant ? (
+                        <Badge tone="violet">
+                          {t('order.pregnant')}
+                          {order.trimester ? ` · ${t('order.trimesterShort', { n: order.trimester })}` : ''}
+                        </Badge>
+                      ) : null}
                     </span>
                   ) : (
                     '—'

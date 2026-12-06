@@ -68,6 +68,7 @@ export type BenchOrderRef = {
   createdAt: string;
   fasting: boolean;
   pregnant: boolean;
+  trimester: 1 | 2 | 3 | null;
   clinicalInfo: string | null;
   notes: string | null;
 };

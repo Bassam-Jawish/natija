@@ -99,6 +99,8 @@ export function applyResultValue(input: ApplyResultInput, depth = 0): ApplyResul
     ageDays: ageInDays(p.birthDate, o.createdAt),
     sampleTypeId: sample?.sampleTypeId ?? null,
     instrumentId: input.instrumentId ?? null,
+    pregnant: o.pregnant,
+    trimester: o.trimester ?? null,
   });
   let flag: ResultFlag | null = null;
   let isCritical = false;

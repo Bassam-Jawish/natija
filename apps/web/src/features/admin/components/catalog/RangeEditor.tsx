@@ -11,9 +11,13 @@ import { Badge, Button, EmptyState, Input, Select } from '@/components/ui';
 import { numText, toNumber, useAdminError } from '../common';
 import { ageDays, splitAge, useAgeText, type AgeUnit, type AgeValue } from './shared';
 
+/** '' = not pregnancy-specific, 'any' = pregnant at any time, '1'–'3' = that trimester. */
+export type RangePregnancy = '' | 'any' | '1' | '2' | '3';
+
 export type RangeRowState = {
   key: string;
   sex: 'any' | 'male' | 'female';
+  pregnancy: RangePregnancy;
   ageMin: AgeValue;
   ageMax: AgeValue;
   low: string;
@@ -34,6 +38,7 @@ export function emptyRow(): RangeRowState {
   return {
     key: newKey(),
     sex: 'any',
+    pregnancy: '',
     ageMin: { value: '0', unit: 'years' },
     ageMax: { value: '', unit: 'years' },
     low: '',
@@ -52,6 +57,7 @@ export function rowFromRange(r: CatalogRange): RangeRowState {
   return {
     key: newKey(),
     sex: r.sex,
+    pregnancy: r.trimester ? (String(r.trimester) as RangePregnancy) : r.pregnant ? 'any' : '',
     ageMin: splitAge(r.ageMinDays),
     ageMax: splitAge(r.ageMaxDays),
     low: numText(r.low),
@@ -79,6 +85,8 @@ export function rowToApi(r: RangeRowState) {
     textRange: r.textRange.trim() || null,
     sampleTypeId: r.sampleTypeId || null,
     instrumentId: r.instrumentId || null,
+    pregnant: r.pregnancy !== '',
+    trimester: r.pregnancy === '1' ? 1 : r.pregnancy === '2' ? 2 : r.pregnancy === '3' ? 3 : null,
     note: r.note.trim() || null,
   };
 }
@@ -187,6 +195,13 @@ export function RangeEditor({
 
   const issueText = (x: CatalogRangeIssue) => t(`catalog.ranges.issues.${x.code}`, { defaultValue: x.code, other: x.other !== undefined ? x.other + 1 : '' });
   const sexOptions = (['any', 'male', 'female'] as const).map((s) => ({ value: s, label: t(`sex.${s}`) }));
+  const pregnancyOptions = (['none', 'any', '1', '2', '3'] as const).map((p) => ({ value: p, label: t(`catalog.ranges.pregnancyOptions.${p}`) }));
+  // A pregnancy row is a women's row; a men's row has no pregnancy.
+  const setSex = (key: string, sex: RangeRowState['sex']) => update(key, sex === 'male' ? { sex, pregnancy: '' } : { sex });
+  const setPregnancy = (r: RangeRowState, value: string) => {
+    const pregnancy = (value === 'none' ? '' : value) as RangePregnancy;
+    update(r.key, pregnancy && r.sex !== 'female' ? { pregnancy, sex: 'female' } : { pregnancy });
+  };
   const specimenOptions = [{ value: 'none', label: t('catalog.ranges.anySpecimen') }, ...(lookups?.sampleTypes ?? []).map((s) => ({ value: s.id, label: bi(s, 'name') }))];
   const instrumentOptions = [{ value: 'none', label: t('catalog.ranges.anyAnalyzer') }, ...(lookups?.instruments ?? []).map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))];
 
@@ -223,7 +238,17 @@ export function RangeEditor({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-sunken text-[11.5px] font-semibold text-ink-2 tabular ltr-num">{i + 1}</span>
-                <Select size="sm" className="w-28" value={r.sex} onValueChange={(v) => update(r.key, { sex: v as RangeRowState['sex'] })} options={sexOptions} disabled={readOnly} />
+                <Select size="sm" className="w-28" value={r.sex} onValueChange={(v) => setSex(r.key, v as RangeRowState['sex'])} options={sexOptions} disabled={readOnly} />
+                {r.sex !== 'male' ? (
+                  <Select
+                    size="sm"
+                    className={cn('w-52', r.pregnancy ? 'border-violet/60' : '')}
+                    value={r.pregnancy || 'none'}
+                    onValueChange={(v) => setPregnancy(r, v)}
+                    options={pregnancyOptions}
+                    disabled={readOnly}
+                  />
+                ) : null}
                 <span className="ms-1 text-[12px] text-muted">{t('catalog.ranges.ageFrom')}</span>
                 <AgeInput value={r.ageMin} onChange={(v) => update(r.key, { ageMin: v })} label={t('catalog.ranges.ageFrom')} disabled={readOnly} />
                 <span className="text-[12px] text-muted">{t('catalog.ranges.ageTo')}</span>

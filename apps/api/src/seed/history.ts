@@ -51,7 +51,7 @@ import { collectSamples, receiveSamples, rejectSample } from '../modules/samples
 import { applyResultValue } from '../services/results-engine';
 import { saveCulture } from '../modules/micro/service';
 import { refreshOrderStatus } from '../services/order-status';
-import { PROFILES, createRng, demoCulture, hashSeed, labPicture, makePatient, pickProfile, type AnalyteMeta, type Rng, type SimPatient } from '@natija/db/seed/data';
+import { PROFILES, createRng, demoCulture, demoPregnancy, hashSeed, labPicture, makePatient, pickProfile, type AnalyteMeta, type Rng, type SimPatient } from '@natija/db/seed/data';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -569,7 +569,7 @@ async function createOrderJob(w: World, o: OrderSim, { at, later }: { at: number
       priority: o.priority,
       clinicalInfo: rng.chance(0.7) ? rng.pick(spec.clinicalAr) : null,
       fasting: o.codes.some((c) => FASTING_TESTS.has(c)) && rng.chance(0.7),
-      pregnant: p.profile === 'pregnancy' && o.visit > 0,
+      ...demoPregnancy(p, o.visit, o.codes),
       deliveryChannel: o.channel,
       branchId: w.branches.other && rng.chance(0.25) ? w.branches.other : w.branches.main,
       items,

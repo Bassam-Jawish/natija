@@ -12,6 +12,10 @@ export type RangeRow = {
   textRange: string | null;
   sampleTypeId?: string | null;
   instrumentId?: string | null;
+  /** Only for pregnant patients (orders marked pregnant). */
+  pregnant?: boolean;
+  /** With `pregnant`: only in this trimester (1–3). */
+  trimester?: number | null;
 };
 
 const DAY_MS = 86_400_000;
@@ -75,11 +79,17 @@ export type RangeContext = {
   ageDays: number;
   sampleTypeId?: string | null;
   instrumentId?: string | null;
+  /** The order is marked pregnant. */
+  pregnant?: boolean;
+  /** Trimester of the pregnancy (1–3) when known. */
+  trimester?: number | null;
 };
 
 /**
- * Pick the most specific range that applies: specimen match beats instrument match,
- * which beats a sex-specific row, which beats the narrowest age band.
+ * Pick the most specific range that applies: specimen match beats instrument match, which
+ * beats a pregnancy row (a trimester row first), which beats a sex-specific row, which beats
+ * the narrowest age band. Pregnancy rows apply only to orders marked pregnant, and trimester
+ * rows only when the order's trimester matches; otherwise the usual rows apply.
  */
 export function selectRange<T extends RangeRow>(ranges: T[], ctx: RangeContext): T | null {
   let best: T | null = null;
@@ -90,9 +100,16 @@ export function selectRange<T extends RangeRow>(ranges: T[], ctx: RangeContext):
     if (r.ageMaxDays !== null && ctx.ageDays > r.ageMaxDays) continue;
     if (r.sampleTypeId && r.sampleTypeId !== ctx.sampleTypeId) continue;
     if (r.instrumentId && r.instrumentId !== ctx.instrumentId) continue;
+    if (r.pregnant && !ctx.pregnant) continue;
+    if (r.trimester && r.trimester !== ctx.trimester) continue;
     const span = (r.ageMaxDays ?? 50_000) - r.ageMinDays;
     const score =
-      (r.sampleTypeId ? 1000 : 0) + (r.instrumentId ? 100 : 0) + (r.sex !== 'any' ? 10 : 0) - span / 100_000;
+      (r.sampleTypeId ? 1000 : 0) +
+      (r.instrumentId ? 100 : 0) +
+      (r.pregnant ? 50 : 0) +
+      (r.trimester ? 20 : 0) +
+      (r.sex !== 'any' ? 10 : 0) -
+      span / 100_000;
     if (score > bestScore) {
       best = r;
       bestScore = score;
@@ -112,19 +129,108 @@ export function flagNumeric(value: number | null | undefined, range: RangeRow | 
   return { flag: 'N', isCritical: false };
 }
 
+/** The same answer as labs write it in Arabic or English, keyed by `answerKey`. */
+const ANSWER_SYNONYMS: Record<string, string> = {
+  'سالب': 'negative',
+  'سلبي': 'negative',
+  'غير متفاعل': 'negative',
+  'non-reactive': 'negative',
+  'nonreactive': 'negative',
+  'ايجابي': 'positive',
+  'موجب': 'positive',
+  'متفاعل': 'positive',
+  'reactive': 'positive',
+  'طبيعي': 'normal',
+  // A test that detects something reads "Not detected" where others read "Negative".
+  'not detected': 'negative',
+  'غير مكشوف': 'negative',
+  'لم يكشف': 'negative',
+  'undetected': 'negative',
+  'not detectable': 'negative',
+  'detected': 'positive',
+  'مكشوف': 'positive',
+  'متوافق': 'compatible',
+  'غير متوافق': 'incompatible',
+  'لا يوجد': 'none',
+  // A genotype without the variant.
+  'wild-type': 'normal',
+  'wild type': 'normal',
+  'النمط البري': 'normal',
+};
+/** The answers above, as one word each. */
+const KNOWN_ANSWERS = new Set(Object.values(ANSWER_SYNONYMS));
+/** Answer words that may start a longer description, e.g. "Negative for HLA-B27"; longest first. */
+const ANSWER_HEADS = [...new Set([...Object.keys(ANSWER_SYNONYMS), ...Object.values(ANSWER_SYNONYMS)])].sort((a, b) => b.length - a.length);
+
+/** Lower case, one space, unified Arabic letters, no edge punctuation. */
+function answerKey(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(/[ً-ٰٟـ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.:،,-]+|[\s.:،,-]+$/g, '');
+}
+
+/** "سالب" and "Negative" are the same answer; so are "Negative for HLA-B27" and "Negative". */
+function canonicalAnswer(key: string): string {
+  const same = ANSWER_SYNONYMS[key];
+  if (same) return same;
+  const head = ANSWER_HEADS.find((h) => key.startsWith(`${h} `));
+  return head ? (ANSWER_SYNONYMS[head] ?? head) : key;
+}
+
+/** A limit, a range of numbers or a labelled value: "< 0.35", "70 – 750", "HbA2: 1.5 – 3.5%". */
+const DESCRIBES = /[<>≤≥:]|\d\s*[–-]\s*\d/;
+
+/**
+ * The normal answers in a range's text: alternatives separated by "/", "|" or ";", without
+ * remarks in brackets ("1/80" and "CD16/56" are one value). A text that also describes the
+ * normal finding ("normochromic normocytic red cells…", "< 0.35", "HbA: 95 – 98%") is guidance
+ * for the reader: only the well-known answers in it (negative, normal…) are compared.
+ */
+function expectedAnswers(textRange: string): string[] {
+  const known = new Set<string>();
+  const plain = new Set<string>();
+  let describes = false;
+  for (const part of textRange.replace(/\([^()]*\)/g, ' ').split(/[|;]|(?<!\d)\/|\/(?!\d)/)) {
+    const key = answerKey(part);
+    if (!key) continue;
+    const answer = canonicalAnswer(key);
+    if (KNOWN_ANSWERS.has(answer)) known.add(answer);
+    else if (DESCRIBES.test(key) || key.split(' ').length > 3) describes = true;
+    else plain.add(answer);
+  }
+  return [...known, ...(describes ? [] : plain)];
+}
+
+/** A titre ("1/160", "1:160", "< 1/80") as its dilution. */
+function titre(key: string): { below: boolean; dilution: number } | null {
+  const m = /^([<≤]\s*)?1\s*[/:]\s*(\d+)$/.exec(key);
+  return m ? { below: !!m[1], dilution: Number(m[2]) } : null;
+}
+
 /**
  * Flag a text or option result. The range's textRange holds the expected (normal) answers,
  * separated by "/", e.g. "Negative" or "Yellow/Pale yellow". Anything else is abnormal ("A").
+ * Arabic and English answers match ("سالب" is "Negative", "Not detected" too); remarks in
+ * brackets are ignored, a titre limit ("< 1/80") compares dilutions, and a range text that only
+ * describes the normal finding does not flag.
  */
 export function flagText(value: string | null | undefined, range: RangeRow | null): ResultFlag | null {
   if (!value || !range?.textRange) return null;
-  const expected = range.textRange
-    .split(/[/|;]/)
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
+  const actual = answerKey(value);
+  if (!actual) return null;
+  if (actual === answerKey(range.textRange)) return 'N';
+  // "< 1/80": a titre below the limit is normal, 1/80 and above are not.
+  const limit = titre(answerKey(range.textRange.replace(/\([^()]*\)/g, ' ')));
+  const found = titre(actual);
+  if (limit?.below && found) return found.dilution < limit.dilution || (found.below && found.dilution <= limit.dilution) ? 'N' : 'A';
+  const expected = expectedAnswers(range.textRange);
   if (!expected.length) return null;
-  const actual = value.trim().toLowerCase();
-  return expected.some((e) => actual === e) ? 'N' : 'A';
+  return expected.includes(canonicalAnswer(actual)) ? 'N' : 'A';
 }
 
 /** Parse what a technician or an analyzer typed: "5.4", "< 0.5", ">1000", "5,4". */

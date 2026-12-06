@@ -46,7 +46,7 @@ In one transaction: daily number from `order:<YYYY-MM-DD>` in the lab's time zon
 
 | Action | Rules |
 | --- | --- |
-| Edit header (`PUT /orders/:id`) | Doctor, referral clinic, priority, clinical info, notes, delivery channel, fasting/pregnant (female only), external ref. Requires the `version` the user saw (`409 version_conflict` otherwise). |
+| Edit header (`PUT /orders/:id`) | Doctor, referral clinic, priority, clinical info, notes, delivery channel, fasting/pregnant and the trimester when known (female only; it picks the pregnancy reference ranges), external ref. Requires the `version` the user saw (`409 version_conflict` otherwise). |
 | Add tests (`POST /orders/:id/items`) | Priced with the order's payer. A usable tube of the same container and specimen is reused (not rejected/disposed, not a separate-tube tube); otherwise new tubes continue the numbering. Invoice recomputed, statuses refreshed. |
 | Remove a test (`DELETE /orders/:id/items/:itemId?reason=`) | Only while all its results are empty (`409 item_has_results`), never the last test (`409 last_item`). The line is cancelled (kept for history), its empty results deleted, a tube left empty is deleted if still not drawn (otherwise disposed). Invoice recomputed. |
 | Cancel (`POST /orders/:id/cancel {reason}`, `orders.cancel`) | Only while no result is validated or released (`409 order_has_validated_results`). Lines cancelled, empty results deleted (entered values are kept for the record), tubes disposed with a sample event, pending discount requests rejected. An unpaid invoice is voided; a paid one is recomputed and the refund due is returned and notified to `finance.refund` holders. |

@@ -9,7 +9,7 @@ differs is how it runs:
 | --- | --- | --- |
 | Start it with | `pnpm dev` on your PC, or `pnpm build:offline` → one file `natija-demo.html` you can send or copy to a USB stick | `pnpm lab-server` on the lab's PC |
 | Where the data lives | Inside the browser of whoever opens it | In a real database (PostgreSQL) on the lab's PC |
-| Data | Three fictional labs with a month of fictional work | Starts empty: the starter list of tests, normal ranges, antibiotics, bacteria and specimens, plus the owner's account |
+| Data | Three fictional labs with a month of fictional work | Starts empty: the starter list of tests, normal ranges (the reference guide's values), antibiotics, bacteria and specimens, plus the owner's account |
 | Signing in | Any name and any password | Real accounts with real passwords |
 | Shared between devices | No: each browser has its own copy | Yes: every device in the lab sees the same data |
 | License | Shows every state (perpetual, ending soon, ended) and has buttons that make demo keys | Accepts only keys made by your `pnpm license:issue` |

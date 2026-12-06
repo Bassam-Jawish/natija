@@ -33,7 +33,7 @@ Shared database and schema, `lab_id` on every lab-owned row, and:
 
 | Module | Role |
 | --- | --- |
-| `services/results-engine.ts` | The only path for a result value (manual, analyzer, calculated): keeps every attempt, picks the reference range by sex/age/specimen/instrument, flags (L/H/LL/HH/A), delta check, recalculates dependent calculated tests, alerts validators about criticals, audits |
+| `services/results-engine.ts` | The only path for a result value (manual, analyzer, calculated): keeps every attempt, picks the reference range by sex/age/specimen/instrument/pregnancy (and trimester), flags (L/H/LL/HH/A), delta check, recalculates dependent calculated tests, alerts validators about criticals, audits |
 | `services/order-status.ts` | Derives line and order status from results and tubes |
 | `services/outbox.ts` | Outgoing SMS/email queue; delivered by provider adapters (simulated in the demo) |
 | `services/ingest.ts` | Analyzer messages: dedup by hash, parse, map codes, match tubes, apply results, review queue |

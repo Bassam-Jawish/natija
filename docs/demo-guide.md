@@ -14,7 +14,7 @@ Tip: in mock mode each browser keeps its own copy of the data, so to be two peop
 
 The first start in a browser replays about a month of work in each lab ([apps/web/src/mock/seed/history.ts](../apps/web/src/mock/seed/history.ts); with the real backend, `pnpm seed:demo` does the same in the database). It runs the same services the screens use, on a simulated clock, as the member of staff who would do each step:
 
-- **Patients:** 110–160 fictional patients per lab. Each has a profile (check-up, diabetes, kidney disease, anaemia, thyroid, infection, pregnancy, urinary infection, brucellosis, cardiac, warfarin, ICU…), so repeat visits show believable trends and delta checks. Phone numbers use the unassigned `0900` prefix and e-mails `example.com`.
+- **Patients:** 110–160 fictional patients per lab. Each has a profile (check-up, diabetes, kidney disease, anaemia, thyroid, infection, pregnancy, urinary infection, brucellosis, cardiac, warfarin, ICU…), so repeat visits show believable trends and delta checks. Antenatal visits are marked pregnant with the trimester, so their results are flagged against the pregnancy ranges (the violet *Pregnant · T2* badge on the worklist, *حامل · الثلث 2* in Arabic). Phone numbers use the unassigned `0900` prefix and e-mails `example.com`.
 - **The daily routine:** the cash session opens at 07:30 and closes at 20:00 (Fridays half a day), with the occasional short or over count. Then come QC runs judged by the Westgard rules (sometimes a warning, rarely a rejection followed by a rerun), daily and weekly analyzer maintenance, and expenses: generator fuel from the drawer, weekly reagents, and rent and salaries on the 1st.
 - **Every order goes through each step:**
   - registration, with payment in full, in part or on delivery;
@@ -51,7 +51,7 @@ The first start in a browser replays about a month of work in each lab ([apps/we
 1. Sign in to **Yasmin** as `tech`, open **Laboratory → Microbiology**: urine cultures waiting for a result.
 2. **Open culture**: the specimen is already set. Choose **Growth**, pick *Escherichia coli*, keep "> 10^5 CFU/mL", type zone diameters (e.g. Ampicillin 10, Amoxicillin-clavulanate 16, Ceftriaxone 25): each becomes R, I or S from the lab's breakpoints. Click a letter to choose it by hand. Save.
 3. Verify and validate as usual; the printed report shows the specimen, the organism, the colony count and the antibiotics (sensitive first, then intermediate, then resistant) with trade names.
-4. **Settings → Microbiology** holds the antibiotics (symbol, trade names, R ≤ / S ≥ per organism group), bacteria and specimens. **Settings → Normal ranges** lists every test with its ranges by sex and age.
+4. **Settings → Microbiology** holds the antibiotics (symbol, trade names, R ≤ / S ≥ per organism group), bacteria and specimens. **Settings → Normal ranges** lists every test with its ranges by sex and age, pregnancy and trimester, as the lab's reference guide gives them.
 
 ## Scenario 1 — a patient from the desk to the report
 

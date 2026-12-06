@@ -52,6 +52,7 @@ export const orderCols = {
   createdAt: orders.createdAt,
   fasting: orders.fasting,
   pregnant: orders.pregnant,
+  trimester: orders.trimester,
   clinicalInfo: orders.clinicalInfo,
   notes: orders.notes,
   patientId: orders.patientId,
@@ -67,6 +68,7 @@ export type OrderColsRow = {
   createdAt: Date;
   fasting: boolean;
   pregnant: boolean;
+  trimester: 1 | 2 | 3 | null;
   clinicalInfo: string | null;
   notes: string | null;
 };
@@ -102,6 +104,7 @@ export function orderRef(o: OrderColsRow): BenchOrderRef {
     createdAt: o.createdAt.toISOString(),
     fasting: o.fasting,
     pregnant: o.pregnant,
+    trimester: o.trimester ?? null,
     clinicalInfo: o.clinicalInfo,
     notes: o.notes,
   };

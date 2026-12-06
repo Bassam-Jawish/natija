@@ -156,6 +156,7 @@
     "emptyHint": "Tubes appear once they are received at the bench.",
     "showing": "Showing {{shown}} of {{total}} tubes (most urgent first)",
     "pregnant": "Pregnant",
+    "pregnantTrimester": "Pregnant · T{{n}}",
     "waiting": "Waiting",
     "openOrder": "Open order"
   },

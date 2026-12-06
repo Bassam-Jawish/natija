@@ -168,7 +168,7 @@ export const PROFILES: Record<Profile, ProfileSpec> = {
     menus: [['BHCG'], ['CBC', 'ABO', 'GLU', 'URINE', 'TSH']],
     followUp: { every: [14, 28], chance: 0.7, menus: [['CBC', 'URINE'], ['GLU', 'CBC']] },
     specialties: ['Obstetrics & gynaecology'],
-    clinicalAr: ['متابعة حمل', 'تأخر الطمث', 'حمل - الثلث الثاني'],
+    clinicalAr: ['متابعة حمل', 'تأخر الطمث', 'فحوص ما قبل الولادة'],
   },
   uti: {
     weight: 6,
@@ -331,6 +331,22 @@ const PAYER_WEIGHTS: Array<readonly [string, number]> = [
   ['NOOR', 9],
 ];
 
+/**
+ * Pregnancy of a demo order. It is known on follow-up visits, and on a first visit for the antenatal
+ * panel rather than the pregnancy test. How far along she was at her first visit is a lasting fact
+ * about the patient (kept in her traits, set by that visit, the earliest): about five weeks when she
+ * came for the test, anywhere from eight weeks to term when she came for the panel. Visits come about
+ * three weeks apart, and the weeks give the trimester (under 14, under 28, then the third).
+ */
+export function demoPregnancy(p: SimPatient, visit: number, codes: readonly string[]): { pregnant: boolean; trimester: 1 | 2 | 3 | null } {
+  if (p.profile !== 'pregnancy') return { pregnant: false, trimester: null };
+  const test = codes.includes('BHCG');
+  if (!p.traits.has('pregnancyWeeks')) p.traits.set('pregnancyWeeks', test ? 5 + (p.key % 3) : 8 + ((p.key * 11) % 30));
+  if (visit === 0 && test) return { pregnant: false, trimester: null };
+  const weeks = Math.min(40, Number(p.traits.get('pregnancyWeeks')) + 3 * visit);
+  return { pregnant: true, trimester: weeks < 14 ? 1 : weeks < 28 ? 2 : 3 };
+}
+
 export function pickProfile(rng: Rng): Profile {
   return rng.weighted(Object.entries(PROFILES).map(([k, v]) => [k as Profile, v.weight] as const));
 }
@@ -393,7 +409,7 @@ function population(code: string, p: SimPatient, ageYears: number): Stat | null 
   const male = p.sex === 'male';
   const child = ageYears < 12;
   switch (code) {
-    case 'GLU': return [92, 9];
+    case 'GLU': return [88, 8];
     case 'HBA1C': return [5.3, 0.3];
     case 'UREA': return child ? [24, 5] : [30, 7];
     case 'CREA': return child ? [0.45, 0.08] : male ? [0.95, 0.13] : [0.75, 0.11];
@@ -403,8 +419,8 @@ function population(code: string, p: SimPatient, ageYears: number): Stat | null 
     case 'HDL': return male ? [45, 8] : [55, 10];
     case 'ALT': return male ? [24, 9] : [18, 7];
     case 'AST': return male ? [24, 7] : [20, 6];
-    case 'ALP': return child ? [220, 50] : [78, 20];
-    case 'GGT': return male ? [28, 12] : [18, 8];
+    case 'ALP': return child ? [220, 50] : male ? [78, 20] : [68, 16];
+    case 'GGT': return male ? [30, 11] : [18, 7];
     case 'TBIL': return [0.65, 0.22];
     case 'DBIL': return [0.15, 0.06];
     case 'TP': return [7.2, 0.35];
@@ -413,13 +429,13 @@ function population(code: string, p: SimPatient, ageYears: number): Stat | null 
     case 'K': return [4.3, 0.3];
     case 'CL': return [102, 2.2];
     case 'CA': return [9.4, 0.35];
-    case 'MG': return [2.1, 0.18];
+    case 'MG': return [2.05, 0.15];
     case 'PHOS': return child ? [5.2, 0.5] : [3.5, 0.45];
     case 'CRP': return [2.2, 1.5];
     case 'IRON': return male ? [105, 28] : [88, 26];
     case 'AMY': return [58, 18];
     case 'CK': return male ? [135, 55] : [92, 38];
-    case 'LDH': return [182, 24];
+    case 'LDH': return [175, 18];
     case 'TSH': return [1.8, 0.75];
     case 'FT4': return [1.25, 0.14];
     case 'FT3': return [3.1, 0.38];
@@ -430,8 +446,8 @@ function population(code: string, p: SimPatient, ageYears: number): Stat | null 
     case 'BHCG': return male ? [0.6, 0.3] : [1.0, 0.6];
     case 'PRL': return male ? [9, 3] : [13, 4.5];
     case 'INS': return [9, 4];
-    case 'PCT': return [0.05, 0.02];
-    case 'TNI': return [0.008, 0.005];
+    case 'PCT': return [0.03, 0.01];
+    case 'TNI': return [0.006, 0.003];
     case 'DDIMER': return [260, 110];
     case 'RF': return [6, 3.5];
     case 'ASO': return [95, 55];
@@ -542,8 +558,10 @@ function conditionShifts(p: SimPatient, visit: number, rng: Rng): Record<string,
     case 'pregnancy':
       o.BHCG = visit === 0 ? [3200, 2200] : [42000, 16000];
       o.HGB = [11.1, 0.7];
-      o.GLU = [86, 8];
+      o.GLU = [82, 7];
       o.TSH = [1.7, 0.55];
+      // White cells rise in pregnancy (6–16 × 10³/µL); the pregnancy test visit has no blood count.
+      o.WBC = [9.5, 2.2];
       break;
     case 'uti':
       o.WBC = [10.5, 2.0];

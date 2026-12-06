@@ -132,6 +132,7 @@ export default function ReceptionPage() {
         notes: text(details.notes),
         fasting: details.fasting,
         pregnant: female && details.pregnant,
+        trimester: female && details.pregnant ? details.trimester : null,
         deliveryChannel: details.deliveryChannel,
         branchId: details.branchId,
         items,

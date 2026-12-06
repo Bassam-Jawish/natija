@@ -114,6 +114,18 @@ describe('bench: collect → receive → enter → verify → validate → relea
     expect(await flagOf(infant, 'HGB', '12.5')).toBe('N');
     expect(await flagOf(man, 'WBC', '16')).toBe('H');
     expect(await flagOf(infant, 'WBC', '16')).toBe('N');
+
+    // Pregnancy: the trimester's own range, or the widest of them when the trimester is not known.
+    const second = await createTestOrder('yasmin', { tests: ['CBC', 'TSH'], sex: 'female', birthDate: '1995-01-01', pregnant: true, trimester: 2 });
+    const first = await createTestOrder('yasmin', { tests: ['CBC', 'TSH'], sex: 'female', birthDate: '1995-01-01', pregnant: true, trimester: 1 });
+    const unknown = await createTestOrder('yasmin', { tests: ['CBC'], sex: 'female', birthDate: '1995-01-01', pregnant: true });
+    expect(await flagOf(woman, 'HGB', '10.8')).toBe('L');
+    expect(await flagOf(second, 'HGB', '10.8')).toBe('N');
+    expect(await flagOf(first, 'HGB', '10.8')).toBe('L');
+    expect(await flagOf(unknown, 'HGB', '10.8')).toBe('N');
+    expect(await flagOf(second, 'WBC', '14')).toBe('N');
+    expect(await flagOf(first, 'TSH', '3.0')).toBe('H');
+    expect(await flagOf(second, 'TSH', '3.0')).toBe('N');
   });
 
   it('verifies, refuses a wrong password and self-validation, then validates with a signature', async () => {

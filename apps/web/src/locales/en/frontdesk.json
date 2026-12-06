@@ -208,6 +208,15 @@
     },
     "fasting": "Fasting",
     "pregnant": "Pregnant",
+    "trimester": "Trimester",
+    "trimesterHint": "Picks the trimester's normal ranges when the lab has them.",
+    "trimesters": {
+      "unknown": "Not known",
+      "1": "1st trimester",
+      "2": "2nd trimester",
+      "3": "3rd trimester"
+    },
+    "trimesterShort": "T{{n}}",
     "branch": "Branch",
     "clinicalInfo": "Clinical information",
     "clinicalInfoPlaceholder": "Diagnosis, symptoms, medicines that matter for the results…",

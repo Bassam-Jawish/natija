@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 export const uuid = z.string().uuid();
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
+/** Trimester of a pregnancy: 1, 2 or 3. */
+export const trimester = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+export type Trimester = z.infer<typeof trimester>;
 
 export const pageQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(50),

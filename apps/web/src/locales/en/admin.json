@@ -547,7 +547,7 @@
       "noVariables": "No matching codes"
     },
     "ranges": {
-      "hint": "The most specific row applies: specimen, then analyzer, then sex, then the narrowest age band.",
+      "hint": "The most specific row applies: specimen, then analyzer, then pregnancy (a trimester row first), then sex, then the narrowest age band. Pregnancy rows apply only to orders marked pregnant.",
       "empty": "No reference ranges yet",
       "emptyHint": "Without a range, results are not flagged high or low.",
       "addRow": "Add range",
@@ -580,6 +580,14 @@
       "analyzer": "Only for analyzer",
       "anyAnalyzer": "Any analyzer",
       "note": "Note",
+      "pregnancy": "Pregnancy",
+      "pregnancyOptions": {
+        "none": "Not pregnancy-specific",
+        "any": "Pregnant (any trimester)",
+        "1": "Pregnant · 1st trimester",
+        "2": "Pregnant · 2nd trimester",
+        "3": "Pregnant · 3rd trimester"
+      },
       "checking": "Checking ranges…",
       "valid": "No overlaps",
       "errorsCount_zero": "No errors",
@@ -605,13 +613,14 @@
       "savedWithGaps_many": "Saved. {{count}} age gaps have no range.",
       "savedWithGaps_other": "Saved. {{count}} age gaps have no range.",
       "issues": {
-        "overlap": "Overlaps row {{other}} (same sex, specimen and analyzer)",
+        "overlap": "Overlaps row {{other}} (same sex, specimen, analyzer and pregnancy)",
         "age_order": "The upper age is below the lower age",
         "low_above_high": "Low is above high",
         "critical_order": "Critical low must be below critical high",
         "empty_row": "Enter limits or a text range",
         "critical_low_inside": "Critical low is above the normal low",
-        "critical_high_inside": "Critical high is below the normal high"
+        "critical_high_inside": "Critical high is below the normal high",
+        "pregnancy_male": "Pregnancy rows are for women only"
       }
     },
     "packages": {

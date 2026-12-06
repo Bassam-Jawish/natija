@@ -4,7 +4,7 @@
  * Timestamps travel as ISO strings, money as numbers in the lab currency.
  */
 import { z } from 'zod';
-import { isoDate, pageQuery, uuid } from './common';
+import { isoDate, pageQuery, trimester, type Trimester, uuid } from './common';
 
 /* ================================================================== enums */
 
@@ -274,6 +274,8 @@ export const orderCreateInput = z.object({
   notes: optText(2000),
   fasting: z.boolean().default(false),
   pregnant: z.boolean().default(false),
+  /** With `pregnant`, when known: picks trimester-specific reference ranges. */
+  trimester: trimester.nullish(),
   deliveryChannel: z.enum(DELIVERY_CHANNELS).default('print'),
   branchId: uuid.nullish(),
   items: z.array(orderItemInput).min(1).max(100),
@@ -308,6 +310,7 @@ export const orderUpdateInput = z.object({
   deliveryChannel: z.enum(DELIVERY_CHANNELS).optional(),
   fasting: z.boolean().optional(),
   pregnant: z.boolean().optional(),
+  trimester: trimester.nullish(),
   externalRef: optText(60),
 });
 export type OrderUpdateInput = z.input<typeof orderUpdateInput>;
@@ -617,6 +620,7 @@ export type OrderDetail = {
   notes: string | null;
   fasting: boolean;
   pregnant: boolean;
+  trimester: Trimester | null;
   deliveryChannel: DeliveryChannel;
   portalCode: string;
   version: number;

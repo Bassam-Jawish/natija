@@ -360,6 +360,8 @@ function rangeOut(r: typeof referenceRanges.$inferSelect): CatalogRange {
     textRange: r.textRange,
     sampleTypeId: r.sampleTypeId,
     instrumentId: r.instrumentId,
+    pregnant: r.pregnant,
+    trimester: r.trimester ?? null,
     note: r.note,
     sortOrder: r.sortOrder,
   };
@@ -535,13 +537,17 @@ function gapsOf(intervals: Interval[]): Array<{ fromDays: number; toDays: number
   return gaps;
 }
 
+/** Which pregnancy rows a range belongs with: none, any time in pregnancy, or one trimester. */
+const pregnancyOf = (r: Pick<RangeIn, 'pregnant' | 'trimester'>) => (r.trimester ? `t${r.trimester}` : r.pregnant ? 'p' : '');
+
 const overlaps = (a: RangeIn, b: RangeIn) =>
   a.ageMinDays <= (b.ageMaxDays ?? Number.POSITIVE_INFINITY) && b.ageMinDays <= (a.ageMaxDays ?? Number.POSITIVE_INFINITY);
 
 /**
  * Validate a full set of ranges for one analyte. Errors: rows that overlap for the same sex,
- * specimen and instrument, inverted ages or limits, empty rows. Warnings: critical limits inside
- * the normal range. Gaps: ages with no applicable range (base rows only, per sex).
+ * specimen, instrument and pregnancy (trimester), inverted ages or limits, empty rows, pregnancy
+ * rows for men. Warnings: critical limits inside the normal range. Gaps: ages with no applicable
+ * range (base rows only, per sex).
  */
 export function checkRanges(rows: RangeIn[]): CatalogRangeCheck {
   const errors: CatalogRangeIssue[] = [];
@@ -553,16 +559,18 @@ export function checkRanges(rows: RangeIn[]): CatalogRangeCheck {
     if (r.low === null && r.high === null && r.criticalLow === null && r.criticalHigh === null && !r.textRange) errors.push({ row: i, code: 'empty_row' });
     if (r.criticalLow !== null && r.low !== null && r.criticalLow > r.low) warnings.push({ row: i, code: 'critical_low_inside' });
     if (r.criticalHigh !== null && r.high !== null && r.criticalHigh < r.high) warnings.push({ row: i, code: 'critical_high_inside' });
+    if ((r.pregnant || r.trimester) && r.sex === 'male') errors.push({ row: i, code: 'pregnancy_male' });
   });
   for (let i = 0; i < rows.length; i++) {
     for (let j = i + 1; j < rows.length; j++) {
       const a = rows[i]!;
       const b = rows[j]!;
       if (a.sex !== b.sex || (a.sampleTypeId ?? null) !== (b.sampleTypeId ?? null) || (a.instrumentId ?? null) !== (b.instrumentId ?? null)) continue;
+      if (pregnancyOf(a) !== pregnancyOf(b)) continue;
       if (overlaps(a, b)) errors.push({ row: j, other: i, code: 'overlap' });
     }
   }
-  const base = rows.filter((r) => !r.sampleTypeId && !r.instrumentId);
+  const base = rows.filter((r) => !r.sampleTypeId && !r.instrumentId && !pregnancyOf(r));
   const gaps: CatalogRangeGap[] = [];
   if (base.length) {
     const toInterval = (r: RangeIn): Interval => ({ min: r.ageMinDays, max: r.ageMaxDays });
@@ -606,7 +614,7 @@ export async function replaceRanges(analyteId: string, rows: RangeIn[]) {
   if (rows.length) {
     await db()
       .insert(referenceRanges)
-      .values(rows.map((r, i) => ({ ...r, labId: ctx().labId, analyteId, sortOrder: i })));
+      .values(rows.map((r, i) => ({ ...r, pregnant: !!pregnancyOf(r), labId: ctx().labId, analyteId, sortOrder: i })));
   }
   const strip = (r: RangeIn | typeof referenceRanges.$inferSelect) => ({
     sex: r.sex,
@@ -619,6 +627,8 @@ export async function replaceRanges(analyteId: string, rows: RangeIn[]) {
     textRange: r.textRange,
     sampleTypeId: r.sampleTypeId,
     instrumentId: r.instrumentId,
+    pregnant: r.pregnant,
+    trimester: r.trimester ?? null,
     note: r.note,
   });
   await record({

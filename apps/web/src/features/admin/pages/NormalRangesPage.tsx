@@ -7,7 +7,7 @@ import type { CatalogAnalyte, CatalogAnalyteDetail, CatalogLookups, CatalogRange
 import { api, ApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { useBi } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
+import { cn, textDir } from '@/lib/utils';
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Segmented, Skeleton, toast } from '@/components/ui';
 import { PageIcon } from '@/components/layout/PageIcon';
 import { useAdminError } from '../components/common';
@@ -211,6 +211,7 @@ function RangesPanel({ analyteId, lookups }: { analyteId: string; lookups: Catal
             <thead className="bg-sunken/60 text-[12px] text-muted">
               <tr>
                 <th className="px-4 py-2.5 text-start font-medium">{t('ranges.cols.sex')}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t('ranges.cols.pregnancy')}</th>
                 <th className="px-4 py-2.5 text-start font-medium">{t('ranges.cols.age')}</th>
                 <th className="px-4 py-2.5 text-start font-medium">{t('ranges.cols.low')}</th>
                 <th className="px-4 py-2.5 text-start font-medium">{t('ranges.cols.high')}</th>
@@ -227,13 +228,29 @@ function RangesPanel({ analyteId, lookups }: { analyteId: string; lookups: Catal
                   <td className="px-4 py-2.5">
                     <Badge tone={r.sex === 'male' ? 'info' : r.sex === 'female' ? 'violet' : 'neutral'}>{ta(`sex.${r.sex}`)}</Badge>
                   </td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    {r.trimester ? (
+                      <Badge tone="violet">{t('ranges.trimesterN', { n: r.trimester })}</Badge>
+                    ) : r.pregnant ? (
+                      <Badge tone="violet">{t('ranges.pregnant')}</Badge>
+                    ) : (
+                      <span className="text-faint">—</span>
+                    )}
+                  </td>
                   <td className="px-4 py-2.5 text-ink-2">{ageRange(r)}</td>
                   <td className="px-4 py-2.5 font-semibold text-ink tabular">{f.number(r.low)}</td>
                   <td className="px-4 py-2.5 font-semibold text-ink tabular">{f.number(r.high)}</td>
                   <td className="px-4 py-2.5 text-crit tabular">
                     {r.criticalLow !== null || r.criticalHigh !== null ? `${f.number(r.criticalLow)} / ${f.number(r.criticalHigh)}` : '—'}
                   </td>
-                  <td className="max-w-[220px] px-4 py-2.5 text-ink-2">{r.textRange ?? '—'}</td>
+                  <td className="max-w-[260px] px-4 py-2.5 text-ink-2">
+                    <bdi dir={textDir(r.textRange)}>{r.textRange ?? '—'}</bdi>
+                    {r.note ? (
+                      <span className="mt-0.5 block text-[11.5px] leading-snug text-muted" dir="auto">
+                        {r.note}
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="px-4 py-2.5 text-muted" dir="ltr">
                     {a.unit ?? '—'}
                   </td>

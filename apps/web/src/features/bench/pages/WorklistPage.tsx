@@ -285,7 +285,9 @@ function GroupCard({
         <div className="flex flex-wrap items-center gap-2">
           <PriorityBadge priority={group.order.priority} />
           {group.order.fasting ? <Badge tone="info">{t('collection.fasting')}</Badge> : null}
-          {group.order.pregnant ? <Badge tone="violet">{t('worklist.pregnant')}</Badge> : null}
+          {group.order.pregnant ? (
+            <Badge tone="violet">{group.order.trimester ? t('worklist.pregnantTrimester', { n: group.order.trimester }) : t('worklist.pregnant')}</Badge>
+          ) : null}
           {critical ? <Badge tone="crit">{t('critical.label')}</Badge> : null}
         </div>
         <div className="ms-auto flex items-center gap-3 text-[12.5px] text-muted">

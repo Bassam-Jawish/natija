@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { MessageSquareText, RotateCcw } from 'lucide-react';
 import type { BenchResult } from '@natija/contracts';
 import { useBi } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
+import { cn, textDir } from '@/lib/utils';
 import { Badge, Checkbox, FlagChip, StatusChip, Tooltip } from '@/components/ui';
 import { CultureCell } from '@/features/micro/CultureCell';
 import { PreviousValue, ResultValue, SourceIcon } from './common';
@@ -176,7 +176,7 @@ export function ResultTable({ results, mode, drafts = {}, fieldErrors = {}, onDr
                   </td>
                   <td className="px-2.5 py-1">{dirty ? <span className="text-[11.5px] text-muted">…</span> : <FlagChip flag={r.flag} critical={r.isCritical} />}</td>
                   <td className="px-2.5 py-1 text-[12.5px] whitespace-nowrap text-muted">
-                    <span className="ltr-num">{r.refText ?? '—'}</span>
+                    <bdi dir={textDir(r.refText)}>{r.refText ?? '—'}</bdi>
                   </td>
                   <td className="px-2.5 py-1 text-[12.5px]">
                     <PreviousValue result={r} />
