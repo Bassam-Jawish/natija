@@ -94,8 +94,8 @@ export type StoreState = {
   seededAt: number | null;
 };
 
-/** Bumped when the demo data changes shape (v2: licenses, microbiology; v3: price list, costs, conditions, TAT in minutes; v4: the reference guide's ranges, pregnancy and trimester; v5: the tariff's approved unit price of 1000 SYP): older saved data is recreated. */
-export const STATE_VERSION = 5;
+/** Bumped when the demo data changes shape (v2: licenses, microbiology; v3: price list, costs, conditions, TAT in minutes; v4: the reference guide's ranges, pregnancy and trimester; v5: the tariff's approved unit price of 1000 SYP; v6: every payer group at that price): older saved data is recreated. */
+export const STATE_VERSION = 6;
 
 export const state: StoreState = { version: STATE_VERSION, data: {}, seq: {}, counters: {}, files: {}, seededAt: null };
 
