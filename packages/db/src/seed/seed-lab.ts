@@ -18,6 +18,7 @@ import {
 import { DOCTORS, type LabDef } from './labs-data';
 import { MICRO_ANTIBIOTICS, MICRO_ORGANISMS, MICRO_SPECIMENS } from './micro-data';
 import { hashPassword } from './password';
+import { TARIFF_DECISION } from './tariff-data';
 
 export type LabSeed = {
   lab: typeof s.labs.$inferSelect;
@@ -185,7 +186,7 @@ export async function seedLab(db: DB, def: LabDef, password: string, opts: { dem
   );
   if (rangeRows.length) await db.insert(s.referenceRanges).values(rangeRows);
 
-  const publicUnit = def.payers.find((p) => p.kind === 'public')?.unitPrice ?? 100;
+  const publicUnit = def.payers.find((p) => p.kind === 'public')?.unitPrice ?? TARIFF_DECISION.unitPrice;
   const testRows = await db
     .insert(s.tests)
     .values(

@@ -13,6 +13,7 @@ import { sql } from 'drizzle-orm';
 import { createDb, createPool, OWNER_URL } from './index';
 import type { LabDef } from './seed/labs-data';
 import { seedLab } from './seed/seed-lab';
+import { TARIFF_DECISION } from './seed/tariff-data';
 
 export type LabSetup = {
   code: string;
@@ -53,7 +54,7 @@ export async function setupLab(input: LabSetup, url = OWNER_URL): Promise<void> 
       logoSvg: '',
       branches: [{ code: 'MAIN', ar: 'الفرع الرئيسي', en: 'Main branch', main: true }],
       users: [{ username: input.ownerUsername, nameAr: input.ownerNameAr, nameEn: input.ownerNameEn ?? input.ownerNameAr, roles: ['owner'] }],
-      payers: [{ code: 'PUBLIC', en: 'General public', ar: 'عموم', kind: 'public', unitPrice: 1000 }],
+      payers: [{ code: 'PUBLIC', en: 'General public', ar: 'عموم', kind: 'public', unitPrice: TARIFF_DECISION.unitPrice }],
       instruments: [],
       patients: 0,
     };

@@ -75,9 +75,9 @@ const COHERENT = new Set([
 const DISCOUNT_REASONS = ['قريب أحد الموظفين', 'مريض مسن', 'حالة إنسانية', 'إعادة تحليل سابق'];
 const VISIT_HOURS: Array<readonly [number, number]> = [[8, 13], [9, 16], [10, 15], [11, 12], [12, 10], [13, 8], [14, 6], [15, 5], [16, 5], [17, 4], [18, 3]];
 const MONTHLY: Record<string, { rent: number; salaries: number; float: number }> = {
-  yasmin: { rent: 60_000, salaries: 190_000, float: 2_000 },
-  orontes: { rent: 40_000, salaries: 120_000, float: 1_500 },
-  citadel: { rent: 45_000, salaries: 130_000, float: 1_500 },
+  yasmin: { rent: 600_000, salaries: 1_900_000, float: 20_000 },
+  orontes: { rent: 400_000, salaries: 1_200_000, float: 15_000 },
+  citadel: { rent: 450_000, salaries: 1_300_000, float: 15_000 },
 };
 
 type Actor = 'reception' | 'tech' | 'techHem' | 'doctor' | 'owner' | 'manager' | 'accountant' | 'agent';
@@ -423,15 +423,15 @@ function planDays(w: World, q: EventQueue): void {
 
     if (!friday && rng.chance(0.35)) {
       q.push(at(rng.int(11, 16), rng.int(0, 59)), 'reception', 'expense', (c) =>
-        expense(w, c.at, 'Electricity & generator', rng.int(6, 14) * 100, 'مازوت للمولدة', true),
+        expense(w, c.at, 'Electricity & generator', rng.int(6, 14) * 1000, 'مازوت للمولدة', true),
       );
     }
     if (!friday && rng.chance(0.1)) {
-      q.push(at(rng.int(10, 17), rng.int(0, 59)), 'reception', 'expense', (c) => expense(w, c.at, 'Other', rng.int(3, 9) * 100, 'مواد تنظيف وقرطاسية', true));
+      q.push(at(rng.int(10, 17), rng.int(0, 59)), 'reception', 'expense', (c) => expense(w, c.at, 'Other', rng.int(3, 9) * 1000, 'مواد تنظيف وقرطاسية', true));
     }
     if (dow === 0) {
       q.push(at(11, rng.int(0, 59)), 'accountant', 'expense', (c) =>
-        expense(w, c.at, 'Reagents & kits', rng.int(36, 90) * 500, 'كواشف ومستلزمات - دفعة أسبوعية', false),
+        expense(w, c.at, 'Reagents & kits', rng.int(36, 90) * 5000, 'كواشف ومستلزمات - دفعة أسبوعية', false),
       );
     }
     if (new Date(start + LAB_OFFSET).getUTCDate() === 1) {
@@ -445,7 +445,7 @@ function planDays(w: World, q: EventQueue): void {
       if (!session) return;
       const expected = session.totals.expectedCash;
       const r = rng();
-      const diff = r < 0.85 ? 0 : r < 0.95 ? -rng.int(1, 5) * 100 : rng.int(1, 3) * 100;
+      const diff = r < 0.85 ? 0 : r < 0.95 ? -rng.int(1, 5) * 1000 : rng.int(1, 3) * 1000;
       const note = diff < 0 ? 'نقص في الصندوق' : diff > 0 ? 'زيادة في الصندوق' : null;
       await closeSession(session.id, { countedCash: Math.max(0, expected + diff), note }, { canSupervise: false });
     });
@@ -593,7 +593,7 @@ async function createOrderJob(w: World, o: OrderSim, { at, later }: { at: number
     }
   } else if (created.invoice.balance > 0) {
     const share = rng.weighted([[1, 62], [0.5, 18], [0, 20]] as const);
-    const amount = share === 1 ? created.invoice.balance : Math.floor((created.invoice.balance * share) / 100) * 100;
+    const amount = share === 1 ? created.invoice.balance : Math.floor((created.invoice.balance * share) / 1000) * 1000;
     if (amount > 0) {
       await pay(w, created.invoice.id, amount);
       paid = true;

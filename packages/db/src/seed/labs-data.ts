@@ -3,6 +3,7 @@
  * any resemblance to real organisations or people is unintended.
  */
 import type { InstrumentModel } from '@natija/protocols';
+import { TARIFF_DECISION } from './tariff-data';
 
 export type UserDef = {
   username: string;
@@ -54,11 +55,16 @@ const logoJasmine = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"
 const logoNoria = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2347B0"/><g fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><circle cx="32" cy="29" r="17"/><circle cx="32" cy="29" r="3.5"/><path d="M32 12v34M15 29h34M20 17l24 24M44 17L20 41"/></g><path d="M8 53c6-4 10-4 16 0s10 4 16 0 10-4 16 0" stroke="#9FD3FF" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 const logoCitadel = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#9A3412"/><path fill="#FFFFFF" d="M12 49V29h4v-4h4v4h4v-8h4v4h8v-4h4v8h4v-4h4v4h4v20z"/><path fill="#9A3412" d="M29 49v-8a3 3 0 0 1 6 0v8z"/><path d="M9 53h46" stroke="#FCD9BD" stroke-width="3" stroke-linecap="round"/></svg>`;
 
+/**
+ * The demo payer groups. The general public pays the tariff's approved unit price; the insurer
+ * plans agreed 5% and 3% more per unit, the collection centre 25% less, and the union and the
+ * staff get their discount on the public price.
+ */
 const standardPayers = (unit: number): PayerDef[] => [
   { code: 'PUBLIC', en: 'General public', ar: 'عموم', kind: 'public', unitPrice: unit },
-  { code: 'WAHA_GOLD', en: 'Waha Health · Gold plan', ar: 'واحة الصحة · الخطة الذهبية', kind: 'insurer', unitPrice: unit + 5, patientSharePct: 20, onAccount: true, organization: 'Waha Health (TPA)' },
-  { code: 'WAHA_STD', en: 'Waha Health · Standard plan', ar: 'واحة الصحة · الخطة العادية', kind: 'insurer', unitPrice: unit + 5, patientSharePct: 30, onAccount: true, organization: 'Waha Health (TPA)' },
-  { code: 'NAJM', en: 'Najm Insurance', ar: 'تأمين نجم', kind: 'insurer', unitPrice: unit + 3, patientSharePct: 25, onAccount: true, organization: 'Najm Insurance' },
+  { code: 'WAHA_GOLD', en: 'Waha Health · Gold plan', ar: 'واحة الصحة · الخطة الذهبية', kind: 'insurer', unitPrice: Math.round(unit * 1.05), patientSharePct: 20, onAccount: true, organization: 'Waha Health (TPA)' },
+  { code: 'WAHA_STD', en: 'Waha Health · Standard plan', ar: 'واحة الصحة · الخطة العادية', kind: 'insurer', unitPrice: Math.round(unit * 1.05), patientSharePct: 30, onAccount: true, organization: 'Waha Health (TPA)' },
+  { code: 'NAJM', en: 'Najm Insurance', ar: 'تأمين نجم', kind: 'insurer', unitPrice: Math.round(unit * 1.03), patientSharePct: 25, onAccount: true, organization: 'Najm Insurance' },
   { code: 'UNION', en: 'Professional union fund', ar: 'صندوق النقابة المهنية', kind: 'other', unitPrice: unit, discountPct: 15 },
   { code: 'NOOR', en: 'Al-Noor collection centre', ar: 'مركز النور لسحب العينات', kind: 'client_lab', unitPrice: Math.round(unit * 0.75), patientSharePct: 0, onAccount: true, organization: 'Al-Noor collection centre' },
   { code: 'STAFF', en: 'Staff & family', ar: 'الموظفون وعائلاتهم', kind: 'other', unitPrice: unit, discountPct: 50 },
@@ -95,7 +101,7 @@ export const LABS: LabDef[] = [
       { username: 'doctor', nameAr: 'عماد قاسم', nameEn: 'Imad Qassem', title: 'Dr.', roles: ['specialist'] },
       { username: 'accountant', nameAr: 'ليلى مراد', nameEn: 'Laila Murad', roles: ['accountant'] },
     ],
-    payers: standardPayers(100),
+    payers: standardPayers(TARIFF_DECISION.unitPrice),
     instruments: ['sysmex_xn', 'mindray_bs430', 'cobas_pure', 'cobas_e411', 'ichroma3', 'mindray_cl2600i', 'boule_m32', 'medica_easystat'],
     patients: 160,
   },
@@ -125,7 +131,7 @@ export const LABS: LabDef[] = [
       { username: 'doctor', nameAr: 'نزار الخطيب', nameEn: 'Nizar Al-Khatib', title: 'Dr.', roles: ['specialist'] },
       { username: 'accountant', nameAr: 'سامي درويش', nameEn: 'Sami Darwish', roles: ['accountant'] },
     ],
-    payers: standardPayers(85),
+    payers: standardPayers(TARIFF_DECISION.unitPrice),
     instruments: ['sysmex_xn', 'mindray_bs430', 'cobas_e411', 'medica_easystat'],
     patients: 120,
   },
@@ -155,7 +161,7 @@ export const LABS: LabDef[] = [
       { username: 'doctor', nameAr: 'منى الزعبي', nameEn: 'Mona Al-Zoubi', title: 'Dr.', roles: ['specialist'] },
       { username: 'accountant', nameAr: 'خالد شحادة', nameEn: 'Khaled Shehadeh', roles: ['accountant'] },
     ],
-    payers: standardPayers(90),
+    payers: standardPayers(TARIFF_DECISION.unitPrice),
     instruments: ['cobas_pure', 'sysmex_xn', 'ichroma3'],
     patients: 110,
   },

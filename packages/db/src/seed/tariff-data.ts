@@ -1,7 +1,8 @@
 /**
  * The Syrian Ministry of Health tariff of laboratory tests (regulatory decision 8/T of 2023): all
  * 551 tests with their official Arabic and English names, discipline, specimen and number of
- * units. A test's price is its units × the unit price the lab sets for each payer group.
+ * units. A test's price is its units × the unit price the lab sets for each payer group (the
+ * workbook's approved unit price is TARIFF_DECISION.unitPrice).
  *
  * Generated from the tariff workbook (the names were cleaned of the PDF conversion's letter forms
  * and typos). Rows with `link` are the starter-catalog test that already covers that line; the
@@ -61,8 +62,12 @@ export type TariffRow = {
 export const TARIFF_DECISION = {
   ar: 'تعرفة الفحوص المخبرية حسب القرار التنظيمي رقم 8/ت لعام 2023',
   en: 'Laboratory test tariff, regulatory decision 8/T of 2023',
-  /** Unit price used in the decision's worked example (SYP); each lab sets its own. */
-  exampleUnitPrice: 1000,
+  /**
+   * The approved laboratory unit price in the tariff workbook (SYP): a test costs its units × this
+   * price ("سعر الوحدة المخبري المعتمد"). New labs and the demo labs charge the general public this;
+   * each lab can change its payer groups' unit prices on the Prices page.
+   */
+  unitPrice: 1000,
 };
 
 export const TARIFF: TariffRow[] = [
