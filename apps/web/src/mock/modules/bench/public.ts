@@ -20,7 +20,8 @@ export const MAX_CODE_ATTEMPTS = 5;
 const PORTAL = 'Patient portal';
 
 export type RequestMeta = { ip: string | null; userAgent: string | null };
-type Outcome = { report: PublicReport } | { error: 'link_invalid' | 'link_locked' | 'wrong_code' | 'lookup_failed' | 'report_not_ready'; attemptsLeft?: number };
+/** `track`: with report_not_ready, the order's tracking code (the patient gave the access code). */
+type Outcome = { report: PublicReport } | { error: 'link_invalid' | 'link_locked' | 'wrong_code' | 'lookup_failed' | 'report_not_ready'; attemptsLeft?: number; track?: string };
 
 export function branding(lab: Row<'labs'>): PublicLabBranding {
   return {
@@ -47,7 +48,7 @@ function raise(outcome: Exclude<Outcome, { report: PublicReport }>): never {
     case 'wrong_code':
       throw new AppError(403, 'wrong_code', 'The access code is not correct', { attemptsLeft: [String(outcome.attemptsLeft ?? 0)] });
     case 'report_not_ready':
-      throw notFound('report_not_ready', 'The report is not ready yet');
+      throw new AppError(404, 'report_not_ready', 'The report is not ready yet', outcome.track ? { track: [outcome.track] } : undefined);
     default:
       throw new AppError(403, 'lookup_failed', 'The order number or the access code is not correct');
   }
@@ -116,7 +117,7 @@ export function openReportByToken(token: string, _code: string, _meta: RequestMe
     if (!tok || !o || o.status === 'cancelled') return { error: 'link_invalid' };
     update('reportTokens', tok, { uses: tok.uses + 1, lastUsedAt: now() });
     const report = openLatest(o.id, o.accession, 'link');
-    return report ? { report } : { error: 'report_not_ready' };
+    return report ? { report } : { error: 'report_not_ready', track: o.trackCode };
   });
   if ('error' in outcome) raise(outcome);
   return outcome.report;
@@ -143,7 +144,7 @@ export function lookupReport(labCode: string, accession: string, _code: string, 
       by('reportTokens', 'tokenHash', hash)[0] ?? insert('reportTokens', { orderId: o.id, tokenHash: hash, expiresAt: new Date(now().getTime() + 3650 * 86_400_000) });
     update('reportTokens', tok, { failedAttempts: 0, uses: tok.uses + 1, lastUsedAt: now() });
     const report = openLatest(o.id, o.accession, 'receipt');
-    return report ? { report } : { error: 'report_not_ready' };
+    return report ? { report } : { error: 'report_not_ready', track: o.trackCode };
   });
   if ('error' in outcome) raise(outcome);
   return outcome.report;

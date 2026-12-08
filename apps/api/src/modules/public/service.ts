@@ -4,9 +4,10 @@
  * check a printed report's QR. These run before any lab is known, so lookups go through
  * SECURITY DEFINER functions, then the work continues inside withLab() for that lab.
  */
-import { and, desc, eq, sql } from 'drizzle-orm';
-import { deliveries, labs, orders, reports, reportTokens, type Lab } from '@natija/db';
-import type { PublicLabBranding, PublicReport, PublicReportInfo, PublicVerifyResult, ReportSnapshot } from '@natija/contracts';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { deliveries, labs, orderItems, orders, patients, reports, reportTokens, samples, tests, type Lab } from '@natija/db';
+import type { PublicLabBranding, PublicReport, PublicReportInfo, PublicTracking, PublicVerifyResult, ReportSnapshot } from '@natija/contracts';
+import { buildTrackProgress, normalizeTrackCode, TRACK_CODE, type ItemStatus } from '@natija/domain';
 import { appDb, ctx, db, withLab } from '../../db';
 import { audit } from '../../lib/audit';
 import { hmac, safeEqual, sha256 } from '../../lib/crypto';
@@ -21,7 +22,8 @@ const LOOKUP_LOCK_MINUTES = 15;
 const VERIFY_CODE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{10}$/;
 
 export type RequestMeta = { ip: string | null; userAgent: string | null };
-type Outcome = { report: PublicReport } | { error: 'link_invalid' | 'link_locked' | 'wrong_code' | 'lookup_failed' | 'report_not_ready'; attemptsLeft?: number };
+/** `track`: with report_not_ready, the order's tracking code (the patient gave the right access code). */
+type Outcome = { report: PublicReport } | { error: 'link_invalid' | 'link_locked' | 'wrong_code' | 'lookup_failed' | 'report_not_ready'; attemptsLeft?: number; track?: string };
 
 export function branding(lab: Lab): PublicLabBranding {
   return {
@@ -48,7 +50,7 @@ function raise(outcome: Exclude<Outcome, { report: PublicReport }>): never {
     case 'wrong_code':
       throw new AppError(403, 'wrong_code', 'The access code is not correct', { attemptsLeft: [String(outcome.attemptsLeft ?? 0)] });
     case 'report_not_ready':
-      throw notFound('report_not_ready', 'The report is not ready yet');
+      throw new AppError(404, 'report_not_ready', 'The report is not ready yet', outcome.track ? { track: [outcome.track] } : undefined);
     default:
       throw new AppError(403, 'lookup_failed', 'The order number or the access code is not correct');
   }
@@ -113,7 +115,7 @@ export async function openReportByToken(token: string, code: string, meta: Reque
   if (!(await activeLab(t.lab_id))) throw notFound('link_invalid', 'This link is not valid');
   const outcome = await withLab<Outcome>(t.lab_id, { actorName: 'Patient portal', ip: meta.ip, userAgent: meta.userAgent }, async () => {
     const [row] = await db()
-      .select({ failed: reportTokens.failedAttempts, orderId: orders.id, accession: orders.accession, portalCode: orders.portalCode, status: orders.status })
+      .select({ failed: reportTokens.failedAttempts, orderId: orders.id, accession: orders.accession, portalCode: orders.portalCode, trackCode: orders.trackCode, status: orders.status })
       .from(reportTokens)
       .innerJoin(orders, eq(orders.id, reportTokens.orderId))
       .where(eq(reportTokens.id, t.token_id))
@@ -131,7 +133,7 @@ export async function openReportByToken(token: string, code: string, meta: Reque
       .set({ uses: sql`${reportTokens.uses} + 1`, lastUsedAt: new Date() })
       .where(eq(reportTokens.id, t.token_id));
     const report = await openLatest(row.orderId, row.accession, 'link');
-    return report ? { report } : { error: 'report_not_ready' };
+    return report ? { report } : { error: 'report_not_ready', track: row.trackCode };
   });
   if ('error' in outcome) raise(outcome);
   return outcome.report;
@@ -151,7 +153,7 @@ export async function lookupReport(labCode: string, accession: string, code: str
   const outcome = await withLab<Outcome>(lab.id, { actorName: 'Patient portal', ip: meta.ip, userAgent: meta.userAgent }, async () => {
     const { labId } = ctx();
     const [o] = await db()
-      .select({ id: orders.id, accession: orders.accession, portalCode: orders.portalCode, status: orders.status })
+      .select({ id: orders.id, accession: orders.accession, portalCode: orders.portalCode, trackCode: orders.trackCode, status: orders.status })
       .from(orders)
       .where(eq(orders.accession, accession.trim()));
     if (!o || o.status === 'cancelled') {
@@ -182,7 +184,7 @@ export async function lookupReport(labCode: string, accession: string, code: str
       .set({ failedAttempts: 0, uses: sql`${reportTokens.uses} + 1`, lastUsedAt: now })
       .where(eq(reportTokens.id, tok!.id));
     const report = await openLatest(o.id, o.accession, 'receipt');
-    return report ? { report } : { error: 'report_not_ready' };
+    return report ? { report } : { error: 'report_not_ready', track: o.trackCode };
   });
   if ('error' in outcome) raise(outcome);
   return outcome.report;
@@ -221,4 +223,70 @@ export async function verifyReport(code: string): Promise<PublicVerifyResult> {
     testCount: Number(row.test_count),
     contentHash: row.content_hash,
   };
+}
+
+/* ------------------------------------------------------------------ order tracking */
+
+const trackNotFound = () => notFound('track_not_found', 'No order has this tracking code');
+
+function firstLetter(text: string | null | undefined): string {
+  return Array.from(text ?? '')[0] ?? '';
+}
+
+/**
+ * The receipt QR's tracking page (/t/<code>): how far an order's tests have got. The code is the
+ * only key. The answer has the patient's initials and each test's stage, never the full name or
+ * results. Not written to the audit log: the open page asks again every 30 seconds.
+ */
+export async function trackOrder(code: string, meta: RequestMeta): Promise<PublicTracking> {
+  const normalized = normalizeTrackCode(code);
+  if (!TRACK_CODE.test(normalized)) throw trackNotFound();
+  const res = await appDb.execute(sql`select * from public_resolve_track_code(${normalized})`);
+  const hit = res.rows[0] as { lab_id: string; order_id: string } | undefined;
+  if (!hit) throw trackNotFound();
+  const lab = await activeLab(hit.lab_id);
+  if (!lab) throw trackNotFound();
+  return withLab(hit.lab_id, { actorName: 'Patient tracking', ip: meta.ip, userAgent: meta.userAgent }, async () => {
+    const [row] = await db()
+      .select({ o: orders, firstNameAr: patients.firstNameAr, lastNameAr: patients.lastNameAr })
+      .from(orders)
+      .innerJoin(patients, eq(patients.id, orders.patientId))
+      .where(eq(orders.id, hit.order_id));
+    if (!row) throw trackNotFound();
+    const lines = await db()
+      .select({
+        status: orderItems.status,
+        releasedAt: orderItems.releasedAt,
+        nameAr: tests.nameAr,
+        nameEn: tests.nameEn,
+        tatMinutes: tests.tatMinutes,
+        collectedAt: samples.collectedAt,
+        receivedAt: samples.receivedAt,
+      })
+      .from(orderItems)
+      .innerJoin(tests, eq(tests.id, orderItems.testId))
+      .leftJoin(samples, eq(samples.id, orderItems.sampleId))
+      .where(eq(orderItems.orderId, row.o.id))
+      .orderBy(asc(orderItems.createdAt), asc(orderItems.id));
+    const o = row.o;
+    const p = buildTrackProgress({ createdAt: o.createdAt, cancelled: o.status === 'cancelled', items: lines.map((l) => ({ ...l, status: l.status as ItemStatus })) });
+    const iso = (d: Date | null) => (d ? d.toISOString() : null);
+    return {
+      lab: branding(lab),
+      accession: o.accession,
+      dailyNo: o.dailyNo,
+      registeredAt: o.createdAt.toISOString(),
+      patientInitials: `${firstLetter(row.firstNameAr)}. ${firstLetter(row.lastNameAr)}.`,
+      priority: o.priority,
+      cancelled: p.cancelled,
+      stage: p.stage,
+      reached: { registered: iso(p.reached.registered), collected: iso(p.reached.collected), in_lab: iso(p.reached.in_lab), review: iso(p.reached.review), ready: iso(p.reached.ready) },
+      expectedAt: iso(p.expectedAt),
+      needsSample: p.needsSample,
+      readyCount: p.readyCount,
+      deliveredAt: iso(o.deliveredAt),
+      tests: p.tests.map((t) => ({ nameAr: t.nameAr, nameEn: t.nameEn, stage: t.stage, readyAt: iso(t.readyAt), expectedAt: iso(t.expectedAt) })),
+      checkedAt: new Date().toISOString(),
+    };
+  });
 }

@@ -10,6 +10,7 @@ Patient results are sensitive. These controls are built in; they are a design ta
 | Wrong person changing or approving results | Server-side permission checks per route; entry and validation by different people by default (segregation of duties); validation and amendments require the password again (e-signature); validated results can't be edited, only amended into a new version with a reason |
 | Forwarded or guessed patient links | 256-bit random link tokens (only the hash is stored), 6-digit access code printed on the receipt, 5 wrong codes lock the link, expiry, rate limits, every view logged |
 | Forged printed reports | QR code to a public verification page showing the lab, order number, version, release date and content hash, but no results |
+| Someone reading a patient's progress from a receipt | The receipt's tracking QR holds a random 12-character code (60 bits, unique across labs); its page shows the tests' stages, the patient's initials and the order number, never results or full names. Results still need the 6-digit access code |
 | Stolen or copied Lab Agent | One-time 24-hour enrolment code, per-device token (hash stored), revocable; agent endpoints can only post messages and read worklists for their own lab |
 | Tampering with history | Append-only audit log (the app role can't UPDATE/DELETE it) with a per-lab sha256 hash chain and a "verify chain" check |
 | Data loss | Nightly backups in the Compose stack; restore procedure in [deployment](deployment.md); clinical records are never hard-deleted |

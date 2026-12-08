@@ -58,6 +58,7 @@ import type {
   orderQuoteInput,
   orderUpdateInput,
 } from '@natija/contracts';
+import { config } from '../../config';
 import { ctx, db } from '../../db';
 import { audit } from '../../lib/audit';
 import { nextCounter } from '../../lib/counters';
@@ -1043,7 +1044,8 @@ export async function orderReceipt(id: string): Promise<OrderReceipt> {
   return {
     style: lab.settings.invoiceStyle ?? 'detailed',
     lab: { code: lab.code, nameAr: lab.nameAr, nameEn: lab.nameEn, phone: lab.phone, addressAr: lab.addressAr, addressEn: lab.addressEn, logoSvg: lab.logoSvg, currency: lab.currency },
-    order: { id: o.id, accession: o.accession, dailyNo: o.dailyNo, createdAt: o.createdAt.toISOString(), portalCode: o.portalCode, status: o.status },
+    order: { id: o.id, accession: o.accession, dailyNo: o.dailyNo, createdAt: o.createdAt.toISOString(), portalCode: o.portalCode, trackCode: o.trackCode, status: o.status },
+    trackUrl: `${config.publicUrl}/t/${o.trackCode}`,
     patient: toSummary(p),
     doctor: d ? { nameAr: d.nameAr, nameEn: d.nameEn } : null,
     invoice: inv ? await getInvoiceDetail(inv.id) : null,

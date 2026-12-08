@@ -120,7 +120,7 @@ function VerifyResult({ code }: { code: string }) {
             { label: t('verify.order'), value: <span className="ltr-num font-mono">{r.accession}</span> },
             { label: t('verify.version'), value: <span className="ltr-num">{t('verify.versionOf', { version: r.version, latest: r.latestVersion })}</span> },
             { label: t('verify.released'), value: f.dateTime(r.releasedAt) },
-            { label: t('verify.patient'), value: r.patientInitials },
+            { label: t('verify.patient'), value: <bdi dir="auto">{r.patientInitials}</bdi> },
             { label: t('verify.tests'), value: <span className="ltr-num">{r.testCount}</span> },
             { label: t('verify.code'), value: <span className="ltr-num font-mono">{code.toUpperCase()}</span> },
             { label: t('verify.hash'), value: <span className="ltr-num font-mono text-[11.5px] break-all text-muted">{r.contentHash}</span>, wide: true },

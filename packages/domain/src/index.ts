@@ -13,3 +13,4 @@ export * from './micro';
 export * from './idcard';
 export * from './points';
 export * from './profit';
+export * from './tracking';

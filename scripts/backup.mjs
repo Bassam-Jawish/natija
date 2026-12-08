@@ -25,6 +25,21 @@ async function tables(client) {
   return r.rows.map((x) => x.table_name);
 }
 
+/**
+ * The select list that loads a table's rows from a backup: a column that can't be null but has a
+ * default takes the default when the backup has no value for it (a backup made before the column
+ * existed, e.g. orders.track_code). Every other column loads exactly as saved.
+ */
+async function loadColumns(client, name) {
+  const r = await client.query(
+    `select column_name, column_default, is_nullable from information_schema.columns where table_schema = 'public' and table_name = $1 order by ordinal_position`,
+    [name],
+  );
+  return r.rows
+    .map((c) => (c.is_nullable === 'NO' && c.column_default !== null ? `coalesce(r."${c.column_name}", ${c.column_default})` : `r."${c.column_name}"`))
+    .join(', ');
+}
+
 function stamp(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
@@ -111,8 +126,9 @@ export async function restore(file) {
     await client.query(`truncate ${names.map((n) => `"${n}"`).join(', ')} restart identity cascade`);
     for (const name of names) {
       const list = data.tables[name] ?? [];
+      const columns = list.length ? await loadColumns(client, name) : '';
       for (let i = 0; i < list.length; i += 500) {
-        await client.query(`insert into "${name}" select * from json_populate_recordset(null::"${name}", $1::json)`, [JSON.stringify(list.slice(i, i + 500))]);
+        await client.query(`insert into "${name}" select ${columns} from json_populate_recordset(null::"${name}", $1::json) r`, [JSON.stringify(list.slice(i, i + 500))]);
       }
     }
     // Serial counters continue after the restored rows.

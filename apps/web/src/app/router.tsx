@@ -30,6 +30,8 @@ export const router = (HASH_ROUTER ? createHashRouter : createBrowserRouter)([
   { path: '/r/:token', lazy: page(() => import('@/features/bench/public/PortalPage')) },
   { path: '/verify', lazy: page(() => import('@/features/bench/public/VerifyPage')) },
   { path: '/verify/:code', lazy: page(() => import('@/features/bench/public/VerifyPage')) },
+  // The receipt's QR: how far the patient's tests have got.
+  { path: '/t/:code', lazy: page(() => import('@/features/bench/public/TrackPage')) },
   {
     path: '/print',
     element: (

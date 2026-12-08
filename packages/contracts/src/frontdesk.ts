@@ -702,7 +702,9 @@ export type OrderReceipt = {
     logoSvg: string | null;
     currency: string;
   };
-  order: { id: string; accession: string; dailyNo: number; createdAt: string; portalCode: string; status: OrderStatusValue };
+  order: { id: string; accession: string; dailyNo: number; createdAt: string; portalCode: string; trackCode: string; status: OrderStatusValue };
+  /** The receipt QR: the patient's tracking page for this order (`${PUBLIC_URL}/t/<trackCode>`). */
+  trackUrl: string;
   patient: PatientSummary;
   doctor: { nameAr: string; nameEn: string | null } | null;
   invoice: InvoiceDetail | null;

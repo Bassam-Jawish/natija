@@ -518,14 +518,17 @@
     "labelsTitle_other": "{{count}} ملصق · {{accession}}",
     "labelsHint": "طابعة ملصقات 50 × 25 مم، بدون هوامش.",
     "noTubes": "لا أنابيب لطباعة ملصقاتها.",
-    "receiptTitle": "إيصال · {{accession}}"
+    "receiptTitle": "إيصال · {{accession}}",
+    "openTracking": "فتح صفحة المتابعة"
   },
   "receipt": {
     "title": "إيصال استلام",
     "date": "التاريخ",
     "orderNo": "رقم طلبك",
     "accessCode": "رمز الدخول",
-    "accessHint": "أدخل رمز الدخول لمشاهدة نتائجك",
+    "accessHint": "عندما تجهز نتائجك افتحها بهذا الرمز",
+    "trackTitle": "امسح الرمز لمتابعة تحاليلك",
+    "trackHint": "اعرف في أي مرحلة تحاليلك ومتى تجهز",
     "printed": "طُبع في {{at}} · {{by}}",
     "conciseTitle": "إيصال طلب",
     "styleDetailed": "مع الأسعار",

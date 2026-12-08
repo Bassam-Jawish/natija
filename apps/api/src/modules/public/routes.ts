@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { publicReportInfoInput, publicReportLookupInput, publicReportOpenInput } from '@natija/contracts';
 import { parse } from '../../lib/http';
-import { labBranding, lookupReport, openReportByToken, reportInfo, verifyReport } from './service';
+import { labBranding, lookupReport, openReportByToken, reportInfo, trackOrder, verifyReport } from './service';
 
 /** No staff session, no lab transaction (it is opened once the lab is known), rate-limited per address. */
 const open = (max: number) => ({ public: true, tenant: false, rateLimit: { max, timeWindow: '1 minute' } });
@@ -29,5 +29,13 @@ export default async function publicRoutes(app: FastifyInstance) {
   app.get('/verify/:code', { config: open(30) }, async (req) => {
     const { code } = parse(z.object({ code: z.string().trim().min(1).max(40) }), req.params);
     return verifyReport(code);
+  });
+
+  // The receipt QR's tracking page asks every 30 seconds while it is open; patients may share
+  // one address (a mobile network), so the limit is higher than for the report pages.
+  app.get('/track/:code', { config: open(60) }, async (req, reply) => {
+    const { code } = parse(z.object({ code: z.string().trim().min(1).max(40) }), req.params);
+    reply.header('cache-control', 'no-store');
+    return trackOrder(code, meta(req));
   });
 }

@@ -112,10 +112,12 @@ Copy the new version over the folder (keep `.data`), then `pnpm install` and
 
 ## Reaching Natija from outside the lab
 
-Not needed for daily work. Patients' report links and the QR "verify" page point to the server's
-local address, so they open only inside the lab's network. To let patients open their reports
-from home, publish the server through a tunnel (for example Cloudflare Tunnel) and set
-`"publicUrl": "https://…"` in `.data\lab-server.json`. Get a security review first.
+Not needed for daily work. Patients' report links, the receipt's tracking QR and the QR "verify"
+page point to the server's local address, so they open only inside the lab's network: a patient
+waiting in the lab can scan the receipt on the lab's Wi-Fi and follow the tests. To let patients
+follow their tests and open their reports from home, publish the server through a tunnel (for
+example Cloudflare Tunnel) and set `"publicUrl": "https://…"` in `.data\lab-server.json`. Get a
+security review first.
 
 More answers (router and switch, BIOS, laptop as the server, running next to Auto Medical):
 [questions and answers](faq/README.md).

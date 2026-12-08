@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Printer } from 'lucide-react';
 import { LabLogo } from '@/components/layout/LabLogo';
 import { useAuth } from '@/lib/auth';
 import { useFormat } from '@/lib/format';
 import { useBi, useLang } from '@/lib/i18n';
 import { usePrintWhenReady } from '@/lib/print';
-import { Button, QrCode, Segmented, Spinner } from '@/components/ui';
+import { Button, buttonVariants, QrCode, Segmented, Spinner } from '@/components/ui';
 import { fd, keys } from '../api';
 import { FdErrorState, LinkButton } from '../components/shared';
 
@@ -27,9 +27,9 @@ const CSS = `
 `;
 
 /**
- * 80 mm receipt: lab, invoice, lines, totals and payments, the order number and the patient's
- * access code with a QR to the results page. The concise style (lab setting, or chosen for one
- * print) lists the tests without any amount.
+ * 80 mm receipt: lab, invoice, lines, totals and payments, the order number, a QR to the page where
+ * the patient follows the tests (/t/<tracking code>) and the access code that opens the results.
+ * The concise style (lab setting, or chosen for one print) lists the tests without any amount.
  */
 export default function ReceiptPrint() {
   const { orderId = '' } = useParams<{ orderId: string }>();
@@ -52,7 +52,6 @@ export default function ReceiptPrint() {
   if (q.error || !q.data) return <FdErrorState error={q.error} onRetry={() => q.refetch()} />;
   const { lab, order, patient, doctor, invoice } = q.data;
   const concise = (override ?? q.data.style) === 'concise';
-  const resultsUrl = `${window.location.origin}/r?lab=${encodeURIComponent(lab.code)}&order=${encodeURIComponent(order.accession)}`;
   const patientName = lang === 'en' && patient.fullNameEn ? patient.fullNameEn : patient.fullNameAr;
   const methods = new Map<string, number>();
   for (const p of invoice?.payments ?? []) {
@@ -80,6 +79,10 @@ export default function ReceiptPrint() {
             ]}
           />
         </span>
+        <a href={q.data.trackUrl} target="_blank" rel="noopener" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+          <ExternalLink />
+          {t('print.openTracking')}
+        </a>
         <Button variant="primary" size="sm" onClick={() => window.print()}>
           <Printer />
           {t('common:actions.print')}
@@ -185,10 +188,12 @@ export default function ReceiptPrint() {
               {order.dailyNo}
             </div>
             <div className="num mono">{order.accession}</div>
-            <div style={{ display: 'flex', justifyContent: 'center', margin: '2.5mm 0 1.5mm' }}>
-              <QrCode value={resultsUrl} size={96} />
+            <div style={{ display: 'flex', justifyContent: 'center', margin: '2.5mm 0 1mm' }}>
+              <QrCode value={q.data.trackUrl} size={104} />
             </div>
-            <div>{t('receipt.accessCode')}</div>
+            <div style={{ fontWeight: 700 }}>{t('receipt.trackTitle')}</div>
+            <div style={{ fontSize: '7.5pt' }}>{t('receipt.trackHint')}</div>
+            <div style={{ marginTop: '2.5mm' }}>{t('receipt.accessCode')}</div>
             <div className="num mono" style={{ fontSize: '15pt', fontWeight: 700, letterSpacing: '0.25em' }}>
               {order.portalCode}
             </div>

@@ -515,6 +515,42 @@ export type PublicReport = {
   contentHash: string;
   snapshot: ReportSnapshot;
 };
+export type PublicTrackStage = 'registered' | 'collected' | 'in_lab' | 'review' | 'ready';
+/** A test's stage; "recollect" when its sample was rejected and must be taken again. */
+export type PublicTrackTestStage = PublicTrackStage | 'recollect';
+/**
+ * The patient's tracking page behind the receipt QR: how far the order's tests have got. Shows
+ * the patient's initials only and never results; the results open with the receipt's access code.
+ */
+export type PublicTracking = {
+  lab: PublicLabBranding;
+  accession: string;
+  dailyNo: number;
+  registeredAt: string;
+  patientInitials: string;
+  priority: 'routine' | 'urgent' | 'stat';
+  cancelled: boolean;
+  /** The stage of the least advanced test. */
+  stage: PublicTrackStage;
+  /** When every test had reached each stage (null: not yet, or not recorded). */
+  reached: Record<PublicTrackStage, string | null>;
+  /** When the last unfinished test should be ready, from the tests' turnaround targets. */
+  expectedAt: string | null;
+  /** A sample was rejected: the patient should contact the lab. */
+  needsSample: boolean;
+  /** Tests whose results are released: the patient can open them with the access code. */
+  readyCount: number;
+  deliveredAt: string | null;
+  tests: Array<{ nameAr: string; nameEn: string; stage: PublicTrackTestStage; readyAt: string | null; expectedAt: string | null }>;
+  /** Server time of this answer. */
+  checkedAt: string;
+  /**
+   * Browser demo only: another browser opened the QR, so the page shows the progress saved in
+   * the QR when the receipt was printed (this time), not the live one.
+   */
+  snapshotAt?: string;
+};
+
 export type PublicVerifyResult =
   | { status: 'not_found' }
   | {

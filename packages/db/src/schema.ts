@@ -11,6 +11,7 @@
  * None of them hold patient data.
  */
 import { sql } from 'drizzle-orm';
+import { newTrackCode } from '@natija/domain';
 import {
   bigint,
   bigserial,
@@ -811,6 +812,15 @@ export const orders = pgTable(
     deliveryChannel: text('delivery_channel').$type<'print' | 'whatsapp' | 'sms' | 'email'>().notNull().default('print'),
     /** 6-digit access code printed on the receipt for the patient report link. */
     portalCode: varchar('portal_code', { length: 8 }).notNull(),
+    /**
+     * Secret in the receipt's QR code: the public page /t/<code> shows the patient how far the
+     * tests have got (never results). Unique across labs; the database default (migration 0005)
+     * fills rows written without one, such as a restored older backup.
+     */
+    trackCode: varchar('track_code', { length: 16 })
+      .notNull()
+      .default(sql`natija_track_code()`)
+      .$defaultFn(newTrackCode),
     createdBy: uuid('created_by'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -824,6 +834,7 @@ export const orders = pgTable(
   (t) => [
     unique('orders_lab_id_uq').on(t.labId, t.id),
     uniqueIndex('orders_accession_uq').on(t.labId, t.accession),
+    uniqueIndex('orders_track_code_uq').on(t.trackCode),
     index('orders_created_idx').on(t.labId, t.createdAt),
     index('orders_patient_idx').on(t.patientId),
     index('orders_status_idx').on(t.labId, t.status),
