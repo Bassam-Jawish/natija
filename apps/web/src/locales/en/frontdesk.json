@@ -471,14 +471,17 @@
     "labelsTitle_other": "{{count}} labels · {{accession}}",
     "labelsHint": "50 × 25 mm label printer, no margins.",
     "noTubes": "No tubes to label.",
-    "receiptTitle": "Receipt · {{accession}}"
+    "receiptTitle": "Receipt · {{accession}}",
+    "openTracking": "Open the tracking page"
   },
   "receipt": {
     "title": "Payment receipt",
     "date": "Date",
     "orderNo": "Your order number",
     "accessCode": "Access code",
-    "accessHint": "Enter your access code to see your results",
+    "accessHint": "When your results are ready, open them with this code",
+    "trackTitle": "Scan to follow your tests",
+    "trackHint": "See which stage your tests are at and when they'll be ready",
     "printed": "Printed {{at}} · {{by}}",
     "conciseTitle": "Order slip",
     "styleDetailed": "With prices",

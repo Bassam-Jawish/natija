@@ -23,6 +23,7 @@ import type {
   PublicLabBranding,
   PublicReport,
   PublicReportInfo,
+  PublicTracking,
   PublicVerifyResult,
   ValidationQueueRow,
   Worklist,
@@ -94,4 +95,6 @@ export const benchApi = {
   publicLookup: (labCode: string, accession: string, code: string) => api.post<PublicReport>('/public/report/lookup', { labCode, accession, code }),
   publicLab: (code: string) => api.get<PublicLabBranding>(`/public/labs/${encodeURIComponent(code)}`),
   publicVerify: (code: string) => api.get<PublicVerifyResult>(`/public/verify/${encodeURIComponent(code)}`),
+  /** The receipt QR's tracking page. `snapshot`: browser demo only, the progress the QR carries after "#d=". */
+  publicTrack: (code: string, snapshot?: string | null) => api.get<PublicTracking>(`/public/track/${encodeURIComponent(code)}`, snapshot ? { s: snapshot } : undefined),
 };

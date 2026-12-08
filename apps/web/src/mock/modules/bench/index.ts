@@ -8,6 +8,7 @@ import { registerPublic } from './public';
 import { registerReports } from './reports';
 import { registerResults } from './results';
 import { registerSamples } from './samples';
+import { registerTracking } from './tracking';
 import { registerWorklists } from './worklists';
 
 export {
@@ -60,12 +61,14 @@ export {
   type ReleaseOptions,
 } from './reports';
 export { branding, labBranding, lookupReport, openReportByToken, reportInfo, verifyReport } from './public';
+export { trackOrder, trackUrl } from './tracking';
 
-/** Bench: samples, worklists, results, reports, public report pages (mock mode). */
+/** Bench: samples, worklists, results, reports, public report and tracking pages (mock mode). */
 export function registerBench(): void {
   registerSamples();
   registerWorklists();
   registerResults();
   registerReports();
   registerPublic();
+  registerTracking();
 }

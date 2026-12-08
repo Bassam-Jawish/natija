@@ -1,69 +1,28 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FileDown, Link2Off, LockKeyhole, ShieldCheck } from 'lucide-react';
-import type { PublicLabBranding, PublicReport, ReportLanguage } from '@natija/contracts';
+import type { PublicReport, ReportLanguage } from '@natija/contracts';
 import { ApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
-import { applyLanguage, useBi, useLang } from '@/lib/i18n';
 import { Button, Field, Input, Segmented, Spinner } from '@/components/ui';
-import { LabLogo, NatijaMark } from '@/components/layout/LabLogo';
 import { benchApi } from '../api';
 import { ReportDocument } from '../components/ReportDocument';
 import { useBenchError } from '../components/common';
+import { PublicShell } from './PublicShell';
 
-/** Public report page: /r/:token (link + receipt code) or /r?lab=&order= (receipt QR). */
+/** Public report page: /r/:token (link + receipt code) or /r?lab=&order= (older receipt QR, or from the tracking page). */
 export default function PortalPage() {
   const [report, setReport] = useState<PublicReport | null>(null);
   if (report) return <PortalReport report={report} onClose={() => setReport(null)} />;
   return <PortalGate onOpened={setReport} />;
 }
 
-function LanguageToggle() {
-  const lang = useLang();
-  return (
-    <Segmented
-      size="sm"
-      value={lang}
-      onChange={(v) => applyLanguage(v)}
-      options={[
-        { value: 'ar', label: 'عربي' },
-        { value: 'en', label: 'English' },
-      ]}
-    />
-  );
-}
-
-function PublicShell({ lab, children, wide }: { lab?: PublicLabBranding | null; children: ReactNode; wide?: boolean }) {
-  const { t } = useTranslation('bench');
-  const bi = useBi();
-  return (
-    <div className="min-h-dvh bg-paper" style={lab ? ({ '--c-brand': lab.brandColor } as CSSProperties) : undefined}>
-      <div className="h-1 bg-brand no-print" />
-      <header className="no-print mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
-        <div className="flex min-w-0 items-center gap-3">
-          {lab ? <LabLogo svg={lab.logoSvg} name={bi(lab, 'name')} className="size-11" /> : <NatijaMark className="size-9" />}
-          <div className="min-w-0">
-            <div className="truncate text-[16px] font-semibold text-ink">{lab ? bi(lab, 'name') : t('portal.title')}</div>
-            {lab ? <div className="truncate text-[12.5px] text-muted">{bi(lab, 'tagline')}</div> : null}
-          </div>
-        </div>
-        <LanguageToggle />
-      </header>
-      <main className={wide ? 'mx-auto max-w-5xl px-4 pb-10' : 'mx-auto max-w-md px-4 pb-10'}>{children}</main>
-      <footer className="no-print mx-auto flex max-w-5xl items-center justify-center gap-2 px-4 pb-6 text-[12px] text-faint">
-        <NatijaMark className="size-4" />
-        {t('portal.poweredBy')}
-        {lab?.demo ? <span className="font-medium text-warn">· {t('portal.demo')}</span> : null}
-      </footer>
-    </div>
-  );
-}
-
 function PortalGate({ onOpened }: { onOpened: (r: PublicReport) => void }) {
   const { t } = useTranslation('bench');
   const errorMessage = useBenchError();
+  const navigate = useNavigate();
   const { token } = useParams();
   const [params] = useSearchParams();
   const labParam = params.get('lab')?.trim() || '';
@@ -80,6 +39,12 @@ function PortalGate({ onOpened }: { onOpened: (r: PublicReport) => void }) {
     mutationFn: () => (token ? benchApi.publicOpen(token, code) : benchApi.publicLookup(labCode.trim().toLowerCase(), accession.trim(), code)),
     onSuccess: (r) => onOpened(r),
     onError: (err) => {
+      // Right code, results not released yet: show how far the tests have got instead.
+      const track = err instanceof ApiError && err.code === 'report_not_ready' ? err.errors?.track?.[0] : undefined;
+      if (track) {
+        navigate(`/t/${encodeURIComponent(track)}`);
+        return;
+      }
       setError(errorMessage(err));
       setCode('');
     },

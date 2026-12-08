@@ -47,6 +47,7 @@ import {
   takePayment,
   type InvoiceTotals,
 } from '../../shared/billing';
+import { trackUrl } from '../../bench/tracking';
 import { refreshOrderStatus } from '../../shared/order-status';
 import { oneOf, optText, reqText } from '../lenient';
 import { patientSearchCondition, toSummary } from '../patients/search';
@@ -956,7 +957,8 @@ export function orderReceipt(id: string): OrderReceipt {
   return {
     style: lab.settings.invoiceStyle ?? 'detailed',
     lab: { code: lab.code, nameAr: lab.nameAr, nameEn: lab.nameEn, phone: lab.phone, addressAr: lab.addressAr, addressEn: lab.addressEn, logoSvg: lab.logoSvg, currency: lab.currency },
-    order: { id: o.id, accession: o.accession, dailyNo: o.dailyNo, createdAt: o.createdAt.toISOString(), portalCode: o.portalCode, status: o.status },
+    order: { id: o.id, accession: o.accession, dailyNo: o.dailyNo, createdAt: o.createdAt.toISOString(), portalCode: o.portalCode, trackCode: o.trackCode, status: o.status },
+    trackUrl: trackUrl(o),
     patient: toSummary(p),
     doctor: d ? { nameAr: d.nameAr, nameEn: d.nameEn } : null,
     invoice: inv ? getInvoiceDetail(inv.id) : null,

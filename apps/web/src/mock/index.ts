@@ -109,6 +109,13 @@ export function subscribeMock(fn: (type: string, data: unknown) => void): () => 
   });
 }
 
+/** Another tab saved changes: for the public pages, which have no sign-in and so no live updates. */
+export function onMockSynced(fn: () => void): () => void {
+  return subscribe((event) => {
+    if (event.type === 'mock.synced') fn();
+  });
+}
+
 /** A data URL for an uploaded patient file, for <img> and links (no server to fetch from). */
 export function mockFileUrl(path: string): string | null {
   const m = /^\/patients\/[^/]+\/attachments\/([^/?]+)/.exec(path);

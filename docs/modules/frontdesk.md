@@ -99,7 +99,7 @@ Another lab's id answers 404 everywhere (row-level security; covered by the test
 | `/patients`, `/patients/:id` | List with search/filters; patient file with orders, results trends (recharts sparklines with the reference band), attachments, details (edit) and merge (side-by-side comparison, which record stays, reason, force on mismatch). |
 | `/orders`, `/orders/:id` | Filters live in the address bar. The order page has the desk actions (labels, receipt, payment, add tests, edit, cancel) and tabs Overview, Samples, Results, Reports (the last three from `features/bench/order-panels`, which read `?tube=` themselves; `?tube=` opens Samples), Billing and Activity. |
 | `/print/labels/:orderId` | One 50 × 25 mm label per live tube: Code 128 of the tube barcode, short name, sex/age, daily number, container, tests. The print is recorded (`labels/printed`) when the print dialog closes. |
-| `/print/receipt/:orderId` | 80 mm receipt: lab, invoice lines and totals, payments by method, order number, and the 6-digit access code with a QR to `/r?lab=<code>&order=<accession>` (the code is not in the QR). |
+| `/print/receipt/:orderId` | 80 mm receipt: lab, invoice lines and totals, payments by method, order number, a QR to the patient's tracking page (`${PUBLIC_URL}/t/<tracking code>`, see [bench](bench.md#delivery-and-the-patient-portal)) and the 6-digit access code that opens the results (the code is not in the QR). The toolbar opens the tracking page too. |
 
 Query keys start with `orders`/`patients`/`finance` so live events refresh them; the reception form data and quotes use `frontdesk` keys so a busy day doesn't refetch them on every order event.
 

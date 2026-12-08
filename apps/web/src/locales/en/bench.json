@@ -365,6 +365,71 @@
     "hash": "Content fingerprint (SHA-256)",
     "noResults": "Results are never shown on this page. Only the patient can open them, with the link and code from the lab."
   },
+  "track": {
+    "title": "Follow your tests",
+    "notFoundTitle": "We couldn't find this order",
+    "notFoundHint": "Check that you scanned the QR code on your receipt, or contact the lab.",
+    "snapshotNote": "Demo: the demo keeps its data in the browser that made the order, so this page shows the progress saved in the QR code at {{time}}. In a lab running Natija, it follows your tests live.",
+    "headline": {
+      "cancelled": "This order was cancelled",
+      "needsSample": "We need a new sample",
+      "registered": "Your order is registered",
+      "collected": "Your sample has been taken",
+      "in_lab": "Your tests are in the lab",
+      "review": "Your results are being reviewed",
+      "ready": "Your results are ready"
+    },
+    "detail": {
+      "cancelled": "If you have any questions, please contact the lab.",
+      "needsSample": "One of your samples can't be used. Please come back to the lab so it can be taken again.",
+      "registered": "Next, the lab takes your sample.",
+      "collected": "Your sample is on its way to the analysers.",
+      "in_lab": "The lab is running your tests now.",
+      "review": "A lab specialist checks every result before it is released.",
+      "ready": "All your tests are done."
+    },
+    "partial": "{{ready}} of {{total}} tests ready",
+    "soon": "Expected very soon",
+    "expected": "Expected by {{when}}",
+    "openResults": "Open my results",
+    "openReady": "Open the results that are ready",
+    "openHint": "You'll need the access code printed on your receipt.",
+    "stepsTitle": "Progress",
+    "testsTitle": "Your tests ({{count}})",
+    "readyAt": "Ready · {{when}}",
+    "testStage": {
+      "registered": "Registered",
+      "collected": "Sample taken",
+      "in_lab": "In the lab",
+      "review": "Under review",
+      "ready": "Ready",
+      "recollect": "New sample needed"
+    },
+    "orderNo": "Your order number",
+    "patient": "Patient",
+    "registered": "Registered",
+    "priority": "Priority",
+    "priorityValue": { "urgent": "Urgent", "stat": "Emergency" },
+    "contact": "Questions? Contact the lab",
+    "snapshotAt": "Progress as of {{time}}",
+    "updated": "Updated {{time}}",
+    "refresh": "Refresh",
+    "steps": {
+      "registered": "Order registered",
+      "collected": "Sample taken",
+      "in_lab": "Analysis in the lab",
+      "review": "Medical review",
+      "ready": "Results ready"
+    },
+    "now": {
+      "registered": "Waiting for your sample",
+      "collected": "On its way to the lab",
+      "in_lab": "Analysis in progress",
+      "review": "Being checked by a specialist",
+      "ready": "Done"
+    },
+    "delivered": "Report delivered · {{when}}"
+  },
   "report": {
     "patient": "Patient",
     "sexAge": "Sex · Age",
